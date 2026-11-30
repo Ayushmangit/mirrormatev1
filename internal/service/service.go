@@ -1,18 +1,34 @@
 package service
 
 import (
+	"context"
+	"time"
+
+	domain "github.com/Ayushmangit/mirrormatev1/internal/Domain"
 	"github.com/Ayushmangit/mirrormatev1/internal/auth"
 	"github.com/Ayushmangit/mirrormatev1/internal/store"
 )
 
 type Service struct {
-	storage       store.Storage
-	authenticator auth.Authenticator
+	User interface {
+		Register(ctx context.Context, payload domain.RegisterPayload) error
+		Login(ctx context.Context, payload domain.LoginPayload) (string, error)
+	}
+	Post   interface{}
+	Follow interface{}
 }
 
-func New(storage store.Storage, authenticator auth.Authenticator) *Service {
-	return &Service{
-		storage:       storage,
-		authenticator: authenticator,
+type AuthConfig struct {
+	Secret string
+	Exp    time.Duration
+	Iss    string
+	Aud    string
+}
+
+func New(storage store.Storage, auth auth.Authenticator, cfg AuthConfig) Service {
+	return Service{
+		User:   NewUserService(storage, auth, cfg),
+		Post:   NewPostService(storage),
+		Follow: NewFollowService(storage),
 	}
 }
