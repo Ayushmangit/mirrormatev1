@@ -11,6 +11,8 @@ var (
 	ErrDuplicateEmail    = errors.New("email already exists")
 	ErrDuplicateUsername = errors.New("username taken")
 	ErrNotFound          = errors.New("email not found")
+	ErrBadRequest        = errors.New("bad request")
+	ErrUnauthorized      = errors.New("unauthorized")
 )
 
 type User struct {

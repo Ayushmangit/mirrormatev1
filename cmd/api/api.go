@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"time"
@@ -9,6 +11,7 @@ import (
 	"github.com/Ayushmangit/mirrormatev1/internal/env"
 	"github.com/Ayushmangit/mirrormatev1/internal/service"
 	"github.com/Ayushmangit/mirrormatev1/internal/store"
+	"github.com/Ayushmangit/mirrormatev1/internal/store/cachex"
 	"github.com/go-chi/chi"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
@@ -18,15 +21,17 @@ type application struct {
 	config        config
 	store         store.Storage
 	service       service.Service
+	cache         cachex.Storage
 	authenticator auth.Authenticator
 	logger        *slog.Logger
 }
 
 type config struct {
-	addr string
-	db   dbConfig
-	env  string
-	auth service.AuthConfig
+	addr  string
+	db    dbConfig
+	env   string
+	auth  service.AuthConfig
+	redis redisConfig
 }
 
 type dbConfig struct {
@@ -34,6 +39,13 @@ type dbConfig struct {
 	maxIdleConns    int
 	maxOpenConns    int
 	maxConnIdleTime string
+}
+
+type redisConfig struct {
+	addr    string
+	db      int
+	pw      string
+	enabled bool
 }
 
 func (app *application) mount() http.Handler {
@@ -58,12 +70,17 @@ func (app *application) mount() http.Handler {
 			r.Post("/", app.registerUserHandler)
 			r.Post("/login", app.loginUserHandler)
 		})
+
+		r.Route("/posts", func(r chi.Router) {
+			r.Use(app.AuthTokenMiddleware)
+			r.Post("/", app.createPostHandler)
+		})
 	})
 
 	return r
 }
 
-func (app *application) run(mux http.Handler) error {
+func (app *application) run(ctx context.Context, mux http.Handler) error {
 	srv := &http.Server{
 		Addr:              app.config.addr,
 		Handler:           mux,
@@ -71,9 +88,41 @@ func (app *application) run(mux http.Handler) error {
 		ReadTimeout:       5 * time.Second,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	app.logger.Info("Server is listening", "port", app.config.addr)
-	if err := srv.ListenAndServe(); err != nil {
-		return err
+
+	serverErr := make(chan error, 1)
+
+	go func() {
+		app.logger.Info("Server is listening", "port", app.config.addr)
+		serverErr <- srv.ListenAndServe()
+	}()
+
+	select {
+	case err := <-serverErr:
+		if !errors.Is(err, http.ErrServerClosed) {
+			return err
+		}
+
+	case <-ctx.Done():
+		app.logger.Info("Shutdown signal received")
+
+		shutdownCtx, cancel := context.WithTimeout(
+			context.Background(),
+			10*time.Second,
+		)
+		defer cancel()
+
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			app.logger.Error("Graceful shutdown failed", "error", err)
+
+			if closeErr := srv.Close(); closeErr != nil {
+				return errors.Join(err, closeErr)
+			}
+
+			return err
+		}
+
+		app.logger.Info("Server stopped gracefully")
 	}
+
 	return nil
 }

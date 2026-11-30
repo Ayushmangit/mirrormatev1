@@ -14,9 +14,18 @@ type Storage struct {
 	User interface {
 		Create(ctx context.Context, user *domain.User) error
 		GetByEmail(ctx context.Context, email string) (*domain.User, error)
+		GetByID(ctx context.Context, id int64) (*domain.User, error)
 	}
-	Post   interface{}
-	Follow interface{}
+	Post interface {
+		Create(ctx context.Context, post *domain.Post) error
+		List(ctx context.Context, handle string) ([]domain.Post, error)
+	}
+	Follow   interface{}
+	Timeline interface {
+		Add(ctx context.Context, userID, postID int64) error
+		Get(ctx context.Context, userID int64, cursor int64, limit int) ([]int64, error)
+		Delete(ctx context.Context, userID int64) error
+	}
 }
 
 func NewStorage(db *sql.DB) Storage {

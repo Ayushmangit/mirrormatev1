@@ -14,7 +14,10 @@ type Service struct {
 		Register(ctx context.Context, payload domain.RegisterPayload) error
 		Login(ctx context.Context, payload domain.LoginPayload) (string, error)
 	}
-	Post   interface{}
+	Post interface {
+		Create(ctx context.Context, payload domain.CreatePostPayload) error
+		List(ctx context.Context, handle string) ([]domain.Post, error)
+	}
 	Follow interface{}
 }
 

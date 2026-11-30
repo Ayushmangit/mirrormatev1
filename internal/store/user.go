@@ -76,3 +76,29 @@ func (s *UserStore) GetByEmail(ctx context.Context, email string) (*domain.User,
 	}
 	return &user, nil
 }
+
+func (s *UserStore) GetByID(ctx context.Context, id int64) (*domain.User, error) {
+	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
+	defer cancel()
+
+	query := `select * from users where id = $1`
+	user := domain.User{}
+
+	err := s.db.QueryRowContext(ctx, query, id).Scan(
+		&user.ID,
+		&user.Handle,
+		&user.Email,
+		&user.Password.Hash,
+		&user.FollowersCount,
+		&user.CreatedAt,
+	)
+	if err != nil {
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return nil, domain.ErrNotFound
+		default:
+			return nil, err
+		}
+	}
+	return &user, nil
+}

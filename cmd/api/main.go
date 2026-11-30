@@ -1,9 +1,14 @@
 package main
 
 import (
+	"cmp"
+	"context"
 	"fmt"
 	"log/slog"
 	"os"
+	"os/signal"
+	"strconv"
+	"syscall"
 	"time"
 
 	"github.com/Ayushmangit/mirrormatev1/internal/auth"
@@ -11,6 +16,7 @@ import (
 	"github.com/Ayushmangit/mirrormatev1/internal/env"
 	"github.com/Ayushmangit/mirrormatev1/internal/service"
 	"github.com/Ayushmangit/mirrormatev1/internal/store"
+	"github.com/Ayushmangit/mirrormatev1/internal/store/cachex"
 )
 
 func main() {
@@ -21,6 +27,8 @@ func main() {
 }
 
 func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 	cfg := config{
 		addr: env.GetString("ADDR", ":8080"),
 		db: dbConfig{
@@ -35,6 +43,12 @@ func run() error {
 			Exp:    72 * time.Hour,
 			Iss:    env.GetString("JWT_ISSUER", "mirrormate"),
 			Aud:    env.GetString("JWT_AUDIENCE", "mirrormate"),
+		},
+		redis: redisConfig{
+			addr:    env.GetString("REDIS_ADDR", ""),
+			db:      env.GetInt("REDIS_DB", 0),
+			pw:      env.GetString("REDIS_PASSWORD", ""),
+			enabled: env.GetBool("REDIS_ENABLED", true),
 		},
 	}
 
@@ -60,7 +74,16 @@ func run() error {
 	defer database.Close()
 
 	logger.Info("database connection established")
+	rdb, err := cachex.Connect(ctx, cfg.redis.addr)
+	if err != nil {
+		return fmt.Errorf("redis client: %w", err)
+	}
 
+	big, err := strconv.Atoi(cmp.Or(os.Getenv("BIG_ACCOUNT"), "1000"))
+	if err != nil {
+		return fmt.Errorf("BIG_ACCOUNT: %w", err)
+	}
+	cacheStorage := cachex.NewStorage(database, rdb, big)
 	storage := store.NewStorage(database)
 
 	authenticator := auth.NewJWTAuthenticator(
@@ -81,9 +104,10 @@ func run() error {
 		store:         storage,
 		service:       services,
 		authenticator: authenticator,
+		cache:         cacheStorage,
 	}
 
-	if err := app.run(app.mount()); err != nil {
+	if err := app.run(ctx, app.mount()); err != nil {
 		return fmt.Errorf("server: %w", err)
 	}
 
