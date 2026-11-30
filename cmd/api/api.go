@@ -65,8 +65,11 @@ func (app *application) mount() http.Handler {
 
 func (app *application) run(mux http.Handler) error {
 	srv := &http.Server{
-		Addr:    app.config.addr,
-		Handler: mux,
+		Addr:              app.config.addr,
+		Handler:           mux,
+		WriteTimeout:      5 * time.Second,
+		ReadTimeout:       5 * time.Second,
+		ReadHeaderTimeout: 10 * time.Second,
 	}
 	app.logger.Info("Server is listening", "port", app.config.addr)
 	if err := srv.ListenAndServe(); err != nil {
