@@ -41,7 +41,7 @@ jobs:
 # a worker, played by hand: begin, pick a job with db/claim.sql, hold it for 8 seconds , roll back
 claim:
 	@docker compose exec -T postgres psql -U admin -d murmur -q \
-		-c 'begin' -c '\timing on' -f - -c '\timing off' -c '\! sleep 8' -c 'rollback' <db/claim.sql
+		-c 'begin' -c '\timing on' -f - -c '\timing off' -c '\! sleep 8' -c 'rollback' <cmd/db/claim.sql
 
 #build the worker into bin/ and run it
 worker:
