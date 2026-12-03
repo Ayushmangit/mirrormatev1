@@ -18,7 +18,7 @@ type Storage struct {
 	}
 	Post interface {
 		Create(ctx context.Context, post *domain.Post) error
-		List(ctx context.Context, handle string) ([]domain.Post, error)
+		List(ctx context.Context, handle string) ([]*domain.Post, error)
 	}
 	Follow interface {
 		Follow(ctx context.Context, followerID int64, handle string) error
@@ -26,7 +26,7 @@ type Storage struct {
 	}
 	Timeline interface {
 		Add(ctx context.Context, userID, postID int64) error
-		Get(ctx context.Context, userID int64, cursor int64, limit int) ([]int64, error)
+		Get(ctx context.Context, userID int64, cursor int64, limit int) ([]*int64, error)
 		Delete(ctx context.Context, userID int64) error
 	}
 }

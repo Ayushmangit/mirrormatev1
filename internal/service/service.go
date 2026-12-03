@@ -16,7 +16,7 @@ type Service struct {
 	}
 	Post interface {
 		Create(ctx context.Context, payload domain.CreatePostPayload) error
-		List(ctx context.Context, handle string) ([]domain.Post, error)
+		List(ctx context.Context, handle string) ([]*domain.Post, error)
 	}
 	Follow interface {
 		Follow(ctx context.Context, followerID int64, handle string) error

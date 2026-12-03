@@ -71,6 +71,7 @@ func (app *application) mount() http.Handler {
 			r.Post("/login", app.loginUserHandler)
 			r.Route("/{handle}", func(r chi.Router) {
 				r.Use(app.AuthTokenMiddleware)
+				r.Get("/posts", app.listUserPostsHandler)
 				r.Put("/follow", app.followUserHandler)
 				r.Delete("/follow", app.unfollowUserHandler)
 			})

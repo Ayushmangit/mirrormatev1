@@ -29,7 +29,7 @@ func (s *PostService) Create(ctx context.Context, payload domain.CreatePostPaylo
 	return nil
 }
 
-func (s *PostService) List(ctx context.Context, handle string) ([]domain.Post, error) {
+func (s *PostService) List(ctx context.Context, handle string) ([]*domain.Post, error) {
 	posts, err := s.store.Post.List(ctx, handle)
 	if err != nil {
 		return nil, nil
