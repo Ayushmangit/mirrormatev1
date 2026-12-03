@@ -96,6 +96,7 @@ func run() error {
 		storage,
 		authenticator,
 		cfg.auth,
+		cacheStorage.TimelineStore,
 	)
 
 	app := application{

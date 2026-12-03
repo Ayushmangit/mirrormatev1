@@ -31,10 +31,10 @@ type AuthConfig struct {
 	Aud    string
 }
 
-func New(storage store.Storage, auth auth.Authenticator, authCfg AuthConfig) Service {
+func New(storage store.Storage, auth auth.Authenticator, authCfg AuthConfig, tl TimelineInvalidator) Service {
 	return Service{
 		User:   NewUserService(storage, auth, authCfg),
 		Post:   NewPostService(storage),
-		Follow: NewFollowService(storage),
+		Follow: NewFollowService(storage, tl),
 	}
 }

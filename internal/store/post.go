@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	domain "github.com/Ayushmangit/mirrormatev1/internal/Domain"
+	"github.com/Ayushmangit/mirrormatev1/internal/jobs"
+	"github.com/Ayushmangit/mirrormatev1/internal/store/cachex"
 )
 
 type PostStore struct {
@@ -22,15 +24,36 @@ func (s *PostStore) Create(ctx context.Context, post *domain.Post) error {
 	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
 	defer cancel()
 
-	q := `
-	insert into posts (user_id,body) 
-	values ($1,$2)
-	returning id,created_at
-`
-	err := s.db.QueryRowContext(ctx, q, post.UserID, post.Body).Scan(&post.ID, &post.CreatedAt)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
+	defer tx.Rollback()
+
+	query := `
+		INSERT INTO posts (user_id, body)
+		VALUES ($1, $2)
+		RETURNING id, created_at
+	`
+
+	err = tx.QueryRowContext(ctx, query, post.UserID, post.Body).
+		Scan(&post.ID, &post.CreatedAt)
+	if err != nil {
+		return err
+	}
+
+	err = jobs.Enqueue(ctx, tx, cachex.FANOUT, cachex.FanOutArgs{
+		Author: post.UserID,
+		Post:   post.ID,
+	})
+	if err != nil {
+		return fmt.Errorf("enqueue fanout job: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit post transaction: %w", err)
+	}
+
 	return nil
 }
 
