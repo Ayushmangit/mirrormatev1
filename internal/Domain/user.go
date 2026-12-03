@@ -10,9 +10,10 @@ import (
 var (
 	ErrDuplicateEmail    = errors.New("email already exists")
 	ErrDuplicateUsername = errors.New("username taken")
-	ErrNotFound          = errors.New("email not found")
+	ErrNotFound          = errors.New("resource not found")
 	ErrBadRequest        = errors.New("bad request")
 	ErrUnauthorized      = errors.New("unauthorized")
+	ErrConflictFollows   = errors.New("can't follow yourself")
 )
 
 type User struct {

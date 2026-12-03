@@ -18,9 +18,6 @@ func (app *application) createPostHandler(w http.ResponseWriter, r *http.Request
 	}
 	user := getUserFromCtx(r)
 
-	app.logger.Info("user from request context",
-		"userIsNil", user == nil,
-	)
 	if user == nil {
 		app.UnAuthorized(w, r, domain.ErrUnauthorized)
 		return

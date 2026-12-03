@@ -12,7 +12,7 @@ import (
 	"github.com/Ayushmangit/mirrormatev1/internal/service"
 	"github.com/Ayushmangit/mirrormatev1/internal/store"
 	"github.com/Ayushmangit/mirrormatev1/internal/store/cachex"
-	"github.com/go-chi/chi"
+	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 )
@@ -69,6 +69,11 @@ func (app *application) mount() http.Handler {
 		r.Route("/users", func(r chi.Router) {
 			r.Post("/", app.registerUserHandler)
 			r.Post("/login", app.loginUserHandler)
+			r.Route("/{handle}", func(r chi.Router) {
+				r.Use(app.AuthTokenMiddleware)
+				r.Put("/follow", app.followUserHandler)
+				r.Delete("/follow", app.unfollowUserHandler)
+			})
 		})
 
 		r.Route("/posts", func(r chi.Router) {
