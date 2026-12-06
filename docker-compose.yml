@@ -1,30 +1,33 @@
 services:
-  db:
-    image: postgres:16.3
-    container_name: postgres
-    restart: unless-stopped
-
+  postgres:
+    image: postgres:17-alpine
     environment:
-      POSTGRES_DB: mirrormate
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: adminpassword
-
+      POSTGRES_DB: mirrormate
     ports:
       - "5433:5432"
-
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U murmur"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
 
+  # a cache: everything in it can be rebuilt from postgres, so nothing is saved to disk
   redis:
-    image: redis:6.2-alpine
-    container_name: redis
-    restart: unless-stopped
-
+    image: redis:8-alpine
+    command: ["redis-server","--save","","--appendonly","no"]
     ports:
       - "6380:6379"
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
 
-    command: redis-server --save 60 1 --loglevel warning
-# load tests: docker compose run --rm k6 run /load/feed.js
+  # load tests: docker compose run --rm k6 run /load/feed.js
   k6:
     image: grafana/k6:2.4.0
     profiles: [load]
@@ -32,10 +35,9 @@ services:
     volumes:
       - ./load:/load
     environment:
-      BASE_URL: http://host.docker.internal:8081
+      BASE_URL: http://host.docker.internal:8080
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
 volumes:
-  db-data:
-
+  pgdata:

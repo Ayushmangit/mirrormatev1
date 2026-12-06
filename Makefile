@@ -25,7 +25,7 @@ load:
 #what postgres does to build one user's feed : make explain U=42
 Q ?= feed
 explain:
-	@docker compose exec -T postgres psql -U admin -d murmur -v user=$(U) < db/explain/${Q}.sql \
+	@docker compose exec -T postgres psql -U admin -d mirrormate -v user=$(U) < cmd/db/explain/${Q}.sql \
 		| grep -E "Scan|Execution"
 
 # one Redis command, run in the container: make redis C="dbsize"
@@ -34,13 +34,13 @@ redis:
 
 # the queue: how many jobs are in it, how long the oldest has waited, and the first two jobs:
 jobs:
-	@docker compose exec postgres psql -U admin -d murmur \
+	@docker compose exec postgres psql -U admin -d mirrormate \
 		-c "select count(*) as jobs , max(now()- created_at)::interval(0) as oldest from jobs" \
 		-c "select id,kind,status,payload from jobs order by id limit 2"
 
 # a worker, played by hand: begin, pick a job with db/claim.sql, hold it for 8 seconds , roll back
 claim:
-	@docker compose exec -T postgres psql -U admin -d murmur -q \
+	@docker compose exec -T postgres psql -U admin -d mirrormate -q \
 		-c 'begin' -c '\timing on' -f - -c '\timing off' -c '\! sleep 8' -c 'rollback' <cmd/db/claim.sql
 
 #build the worker into bin/ and run it
