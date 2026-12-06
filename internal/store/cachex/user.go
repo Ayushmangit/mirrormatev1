@@ -14,7 +14,7 @@ type UserStore struct {
 	rdb *redis.Client
 }
 
-const UserExpTime = time.Minute
+const UserExpTime = 24 * time.Hour
 
 func NewUserStore(rdb *redis.Client) *UserStore {
 	return &UserStore{

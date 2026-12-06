@@ -30,7 +30,7 @@ explain:
 
 # one Redis command, run in the container: make redis C="dbsize"
 redis:
-	@docker compose exec redis redis-cli $(C)
+	redis-cli -u "$${REDIS_ADDR}" $(C)
 
 # the queue: how many jobs are in it, how long the oldest has waited, and the first two jobs:
 jobs:
