@@ -12,6 +12,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/Ayushmangit/mirrormatev1/internal/env"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -41,7 +42,7 @@ func run(ctx context.Context, users int, seed uint64) error {
 	if users < 1000 {
 		return errors.New("--users must be at least 1000")
 	}
-	url := os.Getenv("DB_ADDR")
+	url := env.GetString("DB_ADDR", "postgres://admin:adminpassword@localhost:5433/mirrormate?sslmode=disable")
 	if url == "" {
 		return errors.New("DB_ADDR is not set")
 	}
