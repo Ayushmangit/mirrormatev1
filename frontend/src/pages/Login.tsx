@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../store/hooks'
 import { login } from '../store/authSlice'
 import type { LoginRequest } from '../types/api'
+import { ArrowRight } from 'lucide-react'
 
 export default function Login() {
   const dispatch = useAppDispatch()
@@ -16,27 +17,22 @@ export default function Login() {
   })
 
   return (
-    <main>
-      <h1>Log in</h1>
-      <form onSubmit={submit} noValidate>
-        <p>
-          <label>Email<br />
-            <input type="email" autoComplete="email"
-              {...register('email', { required: 'Email is required', pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Enter a valid email' } })} />
-          </label>
-          {errors.email && <><br /><small role="alert">{errors.email.message}</small></>}
-        </p>
-        <p>
-          <label>Password<br />
-            <input type="password" autoComplete="current-password"
-              {...register('password', { required: 'Password is required', minLength: { value: 3, message: 'At least 3 characters' }, maxLength: { value: 72, message: 'At most 72 characters' } })} />
-          </label>
-          {errors.password && <><br /><small role="alert">{errors.password.message}</small></>}
-        </p>
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={status === 'loading'}>{status === 'loading' ? 'Logging in...' : 'Log in'}</button>
-      </form>
-      <p>No account? <Link to="/register">Sign up</Link></p>
+    <main className="auth-page">
+      <Link to="/" className="brand auth-brand"><span className="brand-mark">m</span><span>mirrormate</span></Link>
+      <div className="auth-layout">
+        <section className="auth-story"><span className="eyebrow">A LITTLE CLOSER, EVERY DAY</span><h1>Good work is better when it???s shared.</h1><p>Meet thoughtful people, trade perspective, and make room for what comes next.</p><div className="auth-story-note"><span className="auth-note-mark">???</span><span>Find your people.<br /><strong>Keep your perspective.</strong></span></div></section>
+        <section className="surface auth-card">
+          <span className="eyebrow">WELCOME BACK</span><h2>Sign in to Mirrormate</h2><p className="auth-subtitle">Pick up where your community left off.</p>
+          <form onSubmit={submit} noValidate>
+            <label className="field" htmlFor="login-email"><span className="field-label">Email address</span><input id="login-email" className={`text-input${errors.email ? ' input-error' : ''}`} type="email" autoComplete="email" placeholder="you@example.com" aria-invalid={Boolean(errors.email)} {...register('email', { required: 'Email is required', pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Enter a valid email' } })} />{errors.email && <span className="field-error" role="alert">{errors.email.message}</span>}</label>
+            <label className="field" htmlFor="login-password"><span className="field-label">Password</span><input id="login-password" className={`text-input${errors.password ? ' input-error' : ''}`} type="password" autoComplete="current-password" placeholder="Your password" aria-invalid={Boolean(errors.password)} {...register('password', { required: 'Password is required', minLength: { value: 3, message: 'At least 3 characters' }, maxLength: { value: 72, message: 'At most 72 characters' } })} />{errors.password && <span className="field-error" role="alert">{errors.password.message}</span>}</label>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <button className="button button-primary auth-submit" type="submit" disabled={status === 'loading'}>{status === 'loading' ? 'Signing in...' : <>Sign in <ArrowRight size={16} /></>}</button>
+          </form>
+          <p className="auth-switch">New to Mirrormate? <Link to="/register">Create an account</Link></p>
+        </section>
+      </div>
+      <footer className="auth-footer">A more considered kind of connection. <span>?? 2026 Mirrormate</span></footer>
     </main>
   )
 }

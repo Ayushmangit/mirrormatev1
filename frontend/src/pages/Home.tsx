@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ArrowRight, Check, ChevronRight, CircleHelp, Compass, Home as HomeIcon, Sparkles } from 'lucide-react'
 import { toApiError } from '../services/http'
 import { postService } from '../services/postService'
 import { setHandle } from '../store/authSlice'
 import { useAppDispatch, useAppSelector } from '../store/hooks'
 import type { Post } from '../types/api'
 import { normalizeHandle } from '../utils/format'
+import { CreatePost, ProfileSummary, UserCard } from '../components/Feed'
+import { Button, EmptyState } from '../components/Ui'
 import Nav from './Nav'
-import { PostList } from './Posts'
+import { PostList, PostLoading } from './Posts'
 
-const POST_MAX = 255 // backend validator: required,max=255
+const CURRENT_DATE = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()).toUpperCase()
 
 // The backend has no home-feed endpoint, so Home shows the composer and your own posts.
 export default function Home() {
@@ -21,7 +24,6 @@ export default function Home() {
   const [saving, setSaving] = useState(false)
   const [done, setDone] = useState(false)
   const [handleInput, setHandleInput] = useState('')
-  const [find, setFind] = useState('')
 
   const load = useCallback(async () => {
     if (!handle) return
@@ -61,44 +63,45 @@ export default function Home() {
     }
   }
 
-  const left = POST_MAX - [...body].length
-
   return (
-    <main>
+    <div className="app-shell min-h-screen bg-brand-page text-brand-navy">
       <Nav />
-      <h1>Home</h1>
+      <main className="home-layout">
+        <aside className="left-rail">
+          <ProfileSummary handle={handle ?? undefined} postCount={posts?.length} />
+          <nav className="surface side-navigation" aria-label="Your space">
+            <span className="eyebrow">YOUR SPACE</span>
+            <a className="side-link selected" href="#your-posts"><span className="side-link-icon"><Sparkles size={16} /></span>My posts<ChevronRight size={15} /></a>
+            <a className="side-link" href="#discover"><span className="side-link-icon"><Compass size={16} /></span>Following<ChevronRight size={15} /></a>
+            <a className="side-link" href="#community"><span className="side-link-icon"><CircleHelp size={16} /></span>Community<ChevronRight size={15} /></a>
+          </nav>
+        </aside>
 
-      {!handle && (
-        <form onSubmit={saveHandle}>
-          <p>Enter your handle once to see your posts (the server does not send it at login):</p>
-          <input value={handleInput} onChange={(e) => setHandleInput(e.target.value)} placeholder="yourhandle" />{' '}
-          <button type="submit">Save</button>
-        </form>
-      )}
-
-      <form onSubmit={publish}>
-        <textarea rows={3} cols={50} value={body} onChange={(e) => setBody(e.target.value)} placeholder="What's on your mind?" />
-        <br />
-        <small>{left} characters left</small>{' '}
-        <button type="submit" disabled={saving || !body.trim() || left < 0}>{saving ? 'Posting...' : 'Post'}</button>
-        {done && <> <small>Posted.</small></>}
-      </form>
-
-      <form onSubmit={(e) => { e.preventDefault(); const h = normalizeHandle(find); if (h) window.location.assign(`/u/${encodeURIComponent(h)}`) }}>
-        <p>Open a profile: <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="handle" /> <button type="submit">Go</button></p>
-      </form>
-
-      {error && <p role="alert">{error}</p>}
-
-      {handle && (
-        <section>
-          <h2>Your posts</h2>
-          {!posts && !error && <p>Loading...</p>}
-          {posts?.length === 0 && <p>No posts yet.</p>}
-          {posts && <PostList posts={posts} handle={handle} />}
-          <p><Link to={`/u/${handle}`}>View profile</Link></p>
+        <section className="feed-column" aria-label="Home feed">
+          <div className="feed-heading"><div><span className="eyebrow">{CURRENT_DATE}</span><h1>Your community, in focus.</h1><p>A place for thoughtful work and good ideas.</p></div><span className="feed-sparkle"><Sparkles size={19} /></span></div>
+          {!handle && <form className="surface handle-prompt" onSubmit={saveHandle}><div><strong>Set up your profile handle</strong><p>Your account uses email at sign-in. Choose a handle so your posts have a profile.</p></div><div className="handle-controls"><input aria-label="Profile handle" value={handleInput} onChange={(event) => setHandleInput(event.target.value)} placeholder="yourhandle" /><Button type="submit"><Check size={15} /> Save</Button></div></form>}
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <CreatePost body={body} setBody={setBody} onSubmit={publish} saving={saving} done={done} />
+          <div className="section-heading" id="your-posts"><div><span className="eyebrow">FROM YOUR PROFILE</span><h2>Your posts</h2></div>{handle && <Link className="text-link" to={`/u/${encodeURIComponent(handle)}`}>View profile <ArrowRight size={15} /></Link>}</div>
+          {!handle && <div className="surface feed-empty"><EmptyState title="Make this space yours">Add a profile handle to start sharing with the community.</EmptyState></div>}
+          {handle && !posts && !error && <PostLoading />}
+          {handle && posts && <PostList posts={posts} handle={handle} />}
+          {error && !posts && <div className="surface feed-empty"><EmptyState title="We couldn't load your posts">Check your connection and try again.</EmptyState><Button variant="secondary" onClick={() => void load()}>Try again</Button></div>}
         </section>
-      )}
-    </main>
+
+        <aside className="right-rail">
+          <section className="surface discover-panel" id="discover">
+            <div className="panel-heading"><div><span className="eyebrow">MAKE A CONNECTION</span><h2>People to know</h2></div><Compass size={18} /></div>
+            <UserCard name="Maya Chen" handle="mayachen" role="Product designer" />
+            <UserCard name="Jordan Ellis" handle="jordanellis" role="Founder, Fieldnotes" />
+            <UserCard name="Samira Patel" handle="samirapatel" role="Research lead" />
+            <Link className="panel-link" to="/home#discover">Explore the community <ArrowRight size={15} /></Link>
+          </section>
+          <section className="community-panel" id="community"><div className="community-icon"><Sparkles size={17} /></div><div><h2>Good work grows here.</h2><p>Share what you know. Find people who care about the details.</p><a href="#composer">Write your first post <ArrowRight size={14} /></a></div></section>
+          <footer className="site-footer"><Link to="/home">About Mirrormate</Link><span>??</span><span>Built for better connections</span><span>?? 2026 Mirrormate</span></footer>
+        </aside>
+      </main>
+      <nav className="mobile-dock" aria-label="Mobile navigation"><Link to="/home"><HomeIcon size={19} /><span>Home</span></Link><a href="#composer"><Sparkles size={19} /><span>Post</span></a>{handle && <Link to={`/u/${encodeURIComponent(handle)}`}><ArrowRight size={19} /><span>Profile</span></Link>}</nav>
+    </div>
   )
 }
