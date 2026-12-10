@@ -35,3 +35,25 @@ export interface Post {
 export interface ListPostsResponse {
   posts: Post[];
 }
+
+export interface FeedPost {
+  id: number;
+  handle: string;
+  body: string;
+  created_at: string;
+}
+
+export interface FeedPage {
+  posts: FeedPost[];
+  next_cursor: number | null;
+}
+
+export interface ProfilePostPage {
+  posts: Post[];
+  next_cursor: number | null;
+}
+
+export interface PostPage {
+  posts: Post[];
+  next_cursor: number | null;
+}

@@ -84,6 +84,7 @@ func (app *application) mount() http.Handler {
 
 		r.Route("/posts", func(r chi.Router) {
 			r.Use(app.AuthTokenMiddleware)
+			r.Get("/", app.listDiscoverPostsHandler)
 			r.Post("/", app.createPostHandler)
 		})
 		r.Route("/feed", func(r chi.Router) {

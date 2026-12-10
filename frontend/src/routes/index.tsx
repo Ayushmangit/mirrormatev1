@@ -1,10 +1,11 @@
-import { Route, Routes } from 'react-router-dom'
-import Home from '../pages/Home'
-import Landing from '../pages/Landing'
-import Login from '../pages/Login'
-import Profile from '../pages/Profile'
-import Register from '../pages/Register'
-import { ProtectedRoute, PublicOnlyRoute } from './ProtectedRoute'
+import { Route, Routes } from "react-router-dom";
+import Home from "../pages/Home";
+import Landing from "../pages/Landing";
+import Login from "../pages/Login";
+import Profile from "../pages/Profile";
+import Register from "../pages/Register";
+import { ProtectedRoute, PublicOnlyRoute } from "./ProtectedRoute";
+import Discover from "../pages/Discover";
 
 export function AppRoutes() {
   return (
@@ -17,8 +18,16 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/home" element={<Home />} />
         <Route path="/u/:handle" element={<Profile />} />
+        <Route path="/discover" element={<Discover />} />
       </Route>
-      <Route path="*" element={<p>Page not found. <a href="/">Go back</a></p>} />
+      <Route
+        path="*"
+        element={
+          <p>
+            Page not found. <a href="/">Go back</a>
+          </p>
+        }
+      />
     </Routes>
-  )
+  );
 }

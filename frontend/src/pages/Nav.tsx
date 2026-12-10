@@ -1,86 +1,89 @@
-import { useEffect, useRef, useState } from 'react'
-import { Bell, Compass, Home as HomeIcon, LogOut, Search } from 'lucide-react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { http, toApiError } from '../services/http'
-import { logout } from '../store/authSlice'
-import { useAppDispatch, useAppSelector } from '../store/hooks'
-import { Avatar } from '../components/Ui'
-import { normalizeHandle } from '../utils/format'
+import { useEffect, useRef, useState } from "react";
+import { Bell, Compass, Home as HomeIcon, LogOut, Search } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { http, toApiError } from "../services/http";
+import { logout } from "../store/authSlice";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { Avatar } from "../components/Ui";
+import { normalizeHandle } from "../utils/format";
 
 interface SearchUser {
-  id: number
-  handle: string
-  followers_count: number
+  id: number;
+  handle: string;
+  followers_count: number;
 }
 
 export default function Nav() {
-  const dispatch = useAppDispatch()
-  const navigate = useNavigate()
-  const { email, handle } = useAppSelector((s) => s.auth)
-  const location = useLocation()
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const { email, handle } = useAppSelector((s) => s.auth);
+  const location = useLocation();
 
-  const [query, setQuery] = useState('')
-  const [results, setResults] = useState<SearchUser[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [open, setOpen] = useState(false)
-  const searchRef = useRef<HTMLFormElement>(null)
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SearchUser[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const searchRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    const clean = normalizeHandle(query)
+    const clean = normalizeHandle(query);
     if (!clean) {
-      setResults([])
-      setError(null)
-      setLoading(false)
-      return
+      setResults([]);
+      setError(null);
+      setLoading(false);
+      return;
     }
 
-    const controller = new AbortController()
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
-      setLoading(true)
-      setError(null)
+      setLoading(true);
+      setError(null);
       try {
-        const res = await http.get<{ data: { users: SearchUser[] } }>('/users/search', {
-          params: { handle: clean, limit: 10 },
-          signal: controller.signal,
-        })
-        setResults(res.data.data.users ?? [])
-        setOpen(true)
+        const res = await http.get<{ data: { users: SearchUser[] } }>(
+          "/users/search",
+          {
+            params: { handle: clean, limit: 10 },
+            signal: controller.signal,
+          },
+        );
+        setResults(res.data.data.users ?? []);
+        setOpen(true);
       } catch (err) {
         if (!controller.signal.aborted) {
-          setError(toApiError(err).message)
-          setResults([])
-          setOpen(true)
+          setError(toApiError(err).message);
+          setResults([]);
+          setOpen(true);
         }
       } finally {
-        if (!controller.signal.aborted) setLoading(false)
+        if (!controller.signal.aborted) setLoading(false);
       }
-    }, 250)
+    }, 250);
 
     return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [query])
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
 
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
-        setOpen(false)
+        setOpen(false);
       }
-    }
-    document.addEventListener('mousedown', onClickOutside)
-    return () => document.removeEventListener('mousedown', onClickOutside)
-  }, [])
+    };
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, []);
 
   const search = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const target = results[0]?.handle ?? normalizeHandle(query)
+    event.preventDefault();
+    const target = results[0]?.handle ?? normalizeHandle(query);
     if (target) {
-      setOpen(false)
-      navigate(`/u/${encodeURIComponent(target)}`)
+      setOpen(false);
+      navigate(`/u/${encodeURIComponent(target)}`);
     }
-  }
+  };
 
   return (
     <header className="topbar">
@@ -90,15 +93,20 @@ export default function Nav() {
           <span>mirrormate</span>
         </Link>
 
-        <form ref={searchRef} className="nav-search" role="search" onSubmit={search}>
+        <form
+          ref={searchRef}
+          className="nav-search"
+          role="search"
+          onSubmit={search}
+        >
           <Search size={17} />
           <input
             aria-label="Search people"
             value={query}
             onFocus={() => query.trim() && setOpen(true)}
             onChange={(event) => {
-              setQuery(event.target.value)
-              setOpen(true)
+              setQuery(event.target.value);
+              setOpen(true);
             }}
             placeholder="Search people"
           />
@@ -107,7 +115,9 @@ export default function Nav() {
           {open && query.trim() && (
             <div className="nav-search-dropdown" role="listbox">
               {loading && <div className="nav-search-status">Searching...</div>}
-              {!loading && error && <div className="nav-search-status">{error}</div>}
+              {!loading && error && (
+                <div className="nav-search-status">{error}</div>
+              )}
               {!loading && !error && results.length === 0 && (
                 <div className="nav-search-status">No users found</div>
               )}
@@ -119,14 +129,16 @@ export default function Nav() {
                     className="nav-search-item"
                     to={`/u/${encodeURIComponent(user.handle)}`}
                     onClick={() => {
-                      setOpen(false)
-                      setQuery('')
+                      setOpen(false);
+                      setQuery("");
                     }}
                   >
                     <Avatar name={user.handle} size="sm" />
                     <div>
                       <div className="nav-search-handle">@{user.handle}</div>
-                      <div className="nav-search-meta">{user.followers_count} followers</div>
+                      <div className="nav-search-meta">
+                        {user.followers_count} followers
+                      </div>
                     </div>
                   </Link>
                 ))}
@@ -135,26 +147,40 @@ export default function Nav() {
         </form>
 
         <nav className="nav-links" aria-label="Main navigation">
-          <Link className={location.pathname === '/home' ? 'nav-item active' : 'nav-item'} to="/home">
+          <Link
+            className={
+              location.pathname === "/home" ? "nav-item active" : "nav-item"
+            }
+            to="/home"
+          >
             <HomeIcon size={18} />
             <span>Home</span>
           </Link>
-          <Link className="nav-item" to="/home#discover">
+          <Link className="nav-item" to="/discover">
             <Compass size={18} />
             <span>Discover</span>
           </Link>
         </nav>
 
         <div className="nav-actions">
-          <button className="icon-button notifications-button" type="button" title="No new notifications" aria-label="Notifications">
+          <button
+            className="icon-button notifications-button"
+            type="button"
+            title="No new notifications"
+            aria-label="Notifications"
+          >
             <Bell size={19} />
           </button>
           {handle ? (
-            <Link className="nav-avatar-link" to={`/u/${encodeURIComponent(handle)}`} aria-label="Open your profile">
+            <Link
+              className="nav-avatar-link"
+              to={`/u/${encodeURIComponent(handle)}`}
+              aria-label="Open your profile"
+            >
               <Avatar name={handle} size="sm" />
             </Link>
           ) : (
-            <Avatar name={email || 'Mirrormate'} size="sm" />
+            <Avatar name={email || "Mirrormate"} size="sm" />
           )}
           <button
             className="icon-button logout-button"
@@ -162,8 +188,8 @@ export default function Nav() {
             title="Log out"
             aria-label="Log out"
             onClick={() => {
-              dispatch(logout())
-              navigate('/', { replace: true })
+              dispatch(logout());
+              navigate("/", { replace: true });
             }}
           >
             <LogOut size={17} />
@@ -171,5 +197,5 @@ export default function Nav() {
         </div>
       </div>
     </header>
-  )
+  );
 }
