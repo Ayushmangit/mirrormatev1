@@ -7,7 +7,7 @@ import { useAppSelector } from "../store/hooks";
 import type { Post } from "../types/api";
 import { normalizeHandle } from "../utils/format";
 import { followMemory } from "../utils/storage";
-import { ArrowLeft, MapPin, Users } from "lucide-react";
+import { ArrowLeft, MapPin } from "lucide-react";
 import { Avatar, Button, EmptyState, LoadingState } from "../components/Ui";
 import Nav from "./Nav";
 import { PostCard } from "./Posts";
