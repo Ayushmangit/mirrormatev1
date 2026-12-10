@@ -34,8 +34,9 @@ services:
     network_mode: bridge
     volumes:
       - ./load:/load
+      - ./testdata:/testdata:ro
     environment:
-      BASE_URL: http://host.docker.internal:8080
+      BASE_URL: http://host.docker.internal:8080/v1
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
