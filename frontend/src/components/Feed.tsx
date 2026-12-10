@@ -4,7 +4,7 @@ import { Avatar, Button } from './Ui'
 
 export function ProfileSummary({ handle, postCount }: { handle?: string; postCount?: number }) {
   const displayName = handle ? `@${handle}` : 'Your profile'
-  const postSummary = postCount === undefined ? '???' : postCount === 0 ? 'Share your first idea' : `${postCount} shared`
+  const postSummary = postCount === undefined ? '0' : postCount === 0 ? 'Share your first idea' : `${postCount} shared`
   return (
     <section className="surface profile-summary">
       <div className="profile-cover" />
@@ -42,4 +42,4 @@ export function UserCard({ name, handle, role }: { name: string; handle: string;
       <Link to={`/u/${encodeURIComponent(handle)}`} className="user-card-link" aria-label={`View ${name}'s profile`} title={`View ${name}'s profile`}><ArrowUpRight size={16} /></Link>
     </div>
   )
-}
+}

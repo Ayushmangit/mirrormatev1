@@ -62,7 +62,7 @@ export default function Profile() {
               {!isMe && <Button variant={following ? 'secondary' : 'primary'} onClick={toggle} disabled={busy}>{busy ? 'Updating...' : following ? 'Following' : 'Follow'}</Button>}
               {isMe && <span className="you-badge">Your profile</span>}
             </div>
-            <div className="profile-metrics"><div><strong>{posts?.length ?? '???'}</strong><span>Posts</span></div><div><strong>???</strong><span>Followers</span></div><div><strong>{following ? 'Following' : '???'}</strong><span><Users size={14} /> Following</span></div></div>
+            <div className="profile-metrics"><div><strong>{posts?.length ?? '0'}</strong><span>Posts</span></div><div><strong>{following ? 'Following' : '0'}</strong><span><Users size={14} /> connections</span></div></div>
             {followError && <p className="form-error profile-error" role="alert">{followError}</p>}
             {error && !notFound && <p className="form-error profile-error" role="alert">{error.message}</p>}
           </section>
