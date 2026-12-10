@@ -24,6 +24,9 @@ type Storage struct {
 		Follow(ctx context.Context, followerID int64, handle string) error
 		UnFollow(ctx context.Context, followerID int64, handle string) error
 	}
+	Feed interface {
+		List(ctx context.Context, ids []int64, limit int, cursor int64) (*domain.Page, error)
+	}
 }
 
 func NewStorage(db *sql.DB) Storage {
@@ -31,5 +34,6 @@ func NewStorage(db *sql.DB) Storage {
 		User:   NewUserStore(db),
 		Post:   NewPostStore(db),
 		Follow: NewFollowStore(db),
+		Feed:   NewFeedStore(db),
 	}
 }

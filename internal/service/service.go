@@ -7,6 +7,7 @@ import (
 	domain "github.com/Ayushmangit/mirrormatev1/internal/Domain"
 	"github.com/Ayushmangit/mirrormatev1/internal/auth"
 	"github.com/Ayushmangit/mirrormatev1/internal/store"
+	"github.com/Ayushmangit/mirrormatev1/internal/store/cachex"
 )
 
 type Service struct {
@@ -22,6 +23,9 @@ type Service struct {
 		Follow(ctx context.Context, followerID int64, handle string) error
 		UnFollow(ctx context.Context, followerID int64, handle string) error
 	}
+	Feed interface {
+		List(ctx context.Context, limit int, user, cursor int64) (*domain.Page, error)
+	}
 }
 
 type AuthConfig struct {
@@ -31,10 +35,11 @@ type AuthConfig struct {
 	Aud    string
 }
 
-func New(storage store.Storage, auth auth.Authenticator, authCfg AuthConfig, tl TimelineInvalidator) Service {
+func New(storage store.Storage, auth auth.Authenticator, authCfg AuthConfig, tl cachex.Storage) Service {
 	return Service{
 		User:   NewUserService(storage, auth, authCfg),
 		Post:   NewPostService(storage),
 		Follow: NewFollowService(storage, tl),
+		Feed:   NewFeedService(storage, tl),
 	}
 }
