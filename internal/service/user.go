@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -64,4 +65,22 @@ func (s *UserService) Login(ctx context.Context, payload domain.LoginPayload) (s
 		return "", err
 	}
 	return access_token, nil
+}
+
+// Search normalizes and validates the handle query before querying the store.
+func (s *UserService) Search(ctx context.Context, handle string, limit int) ([]domain.PublicUser, error) {
+	normalized := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(handle), "@")))
+	if normalized == "" {
+		return nil, fmt.Errorf("%w: handle query parameter is required", domain.ErrBadRequest)
+	}
+	if len(normalized) > 100 {
+		return nil, fmt.Errorf("%w: handle must be at most 100 characters", domain.ErrBadRequest)
+	}
+
+	if limit < 1 {
+		limit = 20
+	}
+	limit = min(limit, 100)
+
+	return s.store.User.SearchByHandle(ctx, normalized, limit)
 }

@@ -15,6 +15,7 @@ type Storage struct {
 		Create(ctx context.Context, user *domain.User) error
 		GetByEmail(ctx context.Context, email string) (*domain.User, error)
 		GetByID(ctx context.Context, id int64) (*domain.User, error)
+		SearchByHandle(ctx context.Context, handle string, limit int) ([]domain.PublicUser, error)
 	}
 	Post interface {
 		Create(ctx context.Context, post *domain.Post) error

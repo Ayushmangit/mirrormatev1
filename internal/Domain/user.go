@@ -25,6 +25,14 @@ type User struct {
 	CreatedAt      time.Time `json:"created_at"`
 }
 
+// PublicUser exposes non-sensitive user fields for search and public responses.
+type PublicUser struct {
+	ID             int64     `json:"id"`
+	Handle         string    `json:"handle"`
+	FollowersCount int64     `json:"followers_count"`
+	CreatedAt      time.Time `json:"created_at"`
+}
+
 type RegisterPayload struct {
 	Handle   string `json:"handle" validate:"required,max=100"`
 	Email    string `json:"email" validate:"required,email,max=255"`
