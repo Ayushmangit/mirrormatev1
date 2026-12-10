@@ -39,13 +39,13 @@ func run() error {
 		},
 		env: env.GetString("ENV", "development"),
 		auth: service.AuthConfig{
-			Secret: env.GetString("JWT_SECRET", ""),
+			Secret: env.GetString("JWT_SECRET", "asdfghjklqwertyuiopzxcvbnm"),
 			Exp:    72 * time.Hour,
 			Iss:    env.GetString("JWT_ISSUER", "mirrormate"),
 			Aud:    env.GetString("JWT_AUDIENCE", "mirrormate"),
 		},
 		redis: redisConfig{
-			addr:    env.GetString("REDIS_ADDR", ""),
+			addr:    env.GetString("REDIS_ADDR", "redis://localhost:6380/0"),
 			db:      env.GetInt("REDIS_DB", 0),
 			pw:      env.GetString("REDIS_PASSWORD", ""),
 			enabled: env.GetBool("REDIS_ENABLED", true),

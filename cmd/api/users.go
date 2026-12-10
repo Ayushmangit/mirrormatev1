@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	domain "github.com/Ayushmangit/mirrormatev1/internal/Domain"
 )
@@ -71,6 +72,38 @@ func (app *application) loginUserHandler(w http.ResponseWriter, r *http.Request)
 	}
 	if err := app.jsonResponse(w, http.StatusOK, map[string]string{
 		"token": access_token,
+	}); err != nil {
+		app.InternalServerError(w, r, err)
+		return
+	}
+}
+
+func (app *application) searchUsersHandler(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	handle := q.Get("handle")
+
+	limit := 20
+	if raw := q.Get("limit"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil {
+			app.BadRequest(w, r, err)
+			return
+		}
+		limit = parsed
+	}
+
+	users, err := app.service.User.Search(r.Context(), handle, limit)
+	if err != nil {
+		if errors.Is(err, domain.ErrBadRequest) {
+			app.BadRequest(w, r, err)
+			return
+		}
+		app.InternalServerError(w, r, err)
+		return
+	}
+
+	if err := app.jsonResponse(w, http.StatusOK, map[string]any{
+		"users": users,
 	}); err != nil {
 		app.InternalServerError(w, r, err)
 		return

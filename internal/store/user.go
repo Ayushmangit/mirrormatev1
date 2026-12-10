@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 
 	domain "github.com/Ayushmangit/mirrormatev1/internal/Domain"
 	"github.com/lib/pq"
@@ -101,4 +102,40 @@ func (s *UserStore) GetByID(ctx context.Context, id int64) (*domain.User, error)
 		}
 	}
 	return &user, nil
+}
+
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// SearchByHandle returns users whose handles start with the given prefix.
+func (s *UserStore) SearchByHandle(ctx context.Context, handle string, limit int) ([]domain.PublicUser, error) {
+	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
+	defer cancel()
+
+	pattern := likeEscaper.Replace(handle) + "%"
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT id, handle, followers_count, created_at
+		FROM users
+		WHERE handle ILIKE $1 ESCAPE '\'
+		ORDER BY handle ASC
+		LIMIT $2
+	`, pattern, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	users := make([]domain.PublicUser, 0)
+	for rows.Next() {
+		var u domain.PublicUser
+		if err := rows.Scan(&u.ID, &u.Handle, &u.FollowersCount, &u.CreatedAt); err != nil {
+			return nil, err
+		}
+		users = append(users, u)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return users, nil
 }

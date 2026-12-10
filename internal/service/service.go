@@ -14,6 +14,7 @@ type Service struct {
 	User interface {
 		Register(ctx context.Context, payload domain.RegisterPayload) error
 		Login(ctx context.Context, payload domain.LoginPayload) (string, error)
+		Search(ctx context.Context, handle string, limit int) ([]domain.PublicUser, error)
 	}
 	Post interface {
 		Create(ctx context.Context, payload domain.CreatePostPayload) error
