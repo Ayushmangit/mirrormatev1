@@ -69,7 +69,11 @@ func (app *application) mount() http.Handler {
 		r.Route("/users", func(r chi.Router) {
 			r.Post("/", app.registerUserHandler)
 			r.Post("/login", app.loginUserHandler)
-			r.With(app.AuthTokenMiddleware).Get("/search", app.searchUsersHandler)
+			r.Group(func(r chi.Router) {
+				r.Use(app.AuthTokenMiddleware)
+				r.Get("/search", app.searchUsersHandler)
+				r.Get("/me", app.getMeHandler)
+			})
 			r.Route("/{handle}", func(r chi.Router) {
 				r.Use(app.AuthTokenMiddleware)
 				r.Get("/posts", app.listUserPostsHandler)

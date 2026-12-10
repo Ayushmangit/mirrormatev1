@@ -109,3 +109,17 @@ func (app *application) searchUsersHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 }
+
+func (app *application) getMeHandler(w http.ResponseWriter, r *http.Request) {
+	user := getUserFromCtx(r)
+	if user == nil {
+		app.UnAuthorized(w, r, domain.ErrUnauthorized)
+		return
+	}
+	if err := app.jsonResponse(w, http.StatusOK, map[string]any{
+		"user": user,
+	}); err != nil {
+		app.InternalServerError(w, r, err)
+		return
+	}
+}
