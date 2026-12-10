@@ -137,7 +137,7 @@ export default function Profile() {
                     onClick={toggle}
                     disabled={busy}
                   >
-                    {busy ? "Updating..." : following ? "Following" : "Follow"}
+                    {busy ? "Updating..." : following ? "Connected" : "Connect"}
                   </Button>
                 )}
 
@@ -148,13 +148,6 @@ export default function Profile() {
                 <div>
                   <strong>{posts?.length ?? "0"}</strong>
                   <span>Posts loaded</span>
-                </div>
-
-                <div>
-                  <strong>{following ? "Following" : "0"}</strong>
-                  <span>
-                    <Users size={14} /> connections
-                  </span>
                 </div>
               </div>
 
