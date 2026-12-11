@@ -28,6 +28,9 @@ type Service struct {
 	Feed interface {
 		List(ctx context.Context, limit int, user, cursor int64) (*domain.Page, error)
 	}
+	CareerPreference interface {
+		Save(ctx context.Context, preference *domain.CareerPreference) error
+		GetByUserID(ctx context.Context, userID int64) (*domain.CareerPreference, error)
 	Skill interface {
 		Update(ctx context.Context, userID int64, payload domain.CreateSkillPayload) (*domain.Skill, error)
 		Get(ctx context.Context, userID int64) (*domain.Skill, error)
@@ -43,10 +46,11 @@ type AuthConfig struct {
 
 func New(storage store.Storage, auth auth.Authenticator, authCfg AuthConfig, tl cachex.Storage) Service {
 	return Service{
-		User:   NewUserService(storage, auth, authCfg),
-		Post:   NewPostService(storage),
-		Follow: NewFollowService(storage, tl),
-		Feed:   NewFeedService(storage, tl),
+		User:             NewUserService(storage, auth, authCfg),
+		Post:             NewPostService(storage),
+		Follow:           NewFollowService(storage, tl),
+		Feed:             NewFeedService(storage, tl),
+		CareerPreference: NewCareerPreferenceService(storage),
 		Skill:  NewSkillService(storage),
 	}
 }

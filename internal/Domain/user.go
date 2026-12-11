@@ -13,7 +13,7 @@ var (
 	ErrNotFound          = errors.New("resource not found")
 	ErrBadRequest        = errors.New("bad request")
 	ErrUnauthorized      = errors.New("unauthorized")
-	ErrConflictFollows   = errors.New("can't follow yourself")
+	ErrConflict          = errors.New("resource already exists")
 )
 
 type User struct {
