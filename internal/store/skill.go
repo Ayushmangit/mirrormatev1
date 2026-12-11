@@ -1,0 +1,51 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+
+	domain "github.com/Ayushmangit/mirrormatev1/internal/Domain"
+	"github.com/lib/pq"
+)
+
+type SkillStore struct {
+	db *sql.DB
+}
+
+func NewSkillStore(db *sql.DB) *SkillStore {
+	return &SkillStore{db: db}
+}
+
+func (s *SkillStore) Upsert(ctx context.Context, skill *domain.Skill) error {
+	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
+	defer cancel()
+
+	return s.db.QueryRowContext(ctx, `
+		INSERT INTO skills (user_id, skills, language)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (user_id) DO UPDATE
+		SET skills = EXCLUDED.skills, language = EXCLUDED.language
+		RETURNING id
+	`, skill.UserID, pq.StringArray(skill.Skills), pq.StringArray(skill.Language)).
+		Scan(&skill.ID)
+}
+
+func (s *SkillStore) GetByUserID(ctx context.Context, userID int64) (*domain.Skill, error) {
+	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
+	defer cancel()
+
+	var skill domain.Skill
+	err := s.db.QueryRowContext(ctx, `
+		SELECT id, user_id, skills, language
+		FROM skills
+		WHERE user_id = $1
+	`, userID).Scan(&skill.ID, &skill.UserID, (*pq.StringArray)(&skill.Skills), (*pq.StringArray)(&skill.Language))
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrNotFound
+		}
+		return nil, err
+	}
+	return &skill, nil
+}

@@ -33,6 +33,9 @@ type Storage struct {
 		Create(ctx context.Context, preference *domain.CareerPreference) error
 		GetByUserID(ctx context.Context, userID int64) (*domain.CareerPreference, error)
 		Update(ctx context.Context, preference *domain.CareerPreference) error
+	Skill interface {
+		Upsert(ctx context.Context, skill *domain.Skill) error
+		GetByUserID(ctx context.Context, userID int64) (*domain.Skill, error)
 	}
 }
 
@@ -43,5 +46,6 @@ func NewStorage(db *sql.DB) Storage {
 		Follow:           NewFollowStore(db),
 		Feed:             NewFeedStore(db),
 		CareerPreference: NewCareerPreferenceStore(db),
+		Skill:  NewSkillStore(db),
 	}
 }
