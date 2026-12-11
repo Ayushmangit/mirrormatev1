@@ -9,6 +9,11 @@ type Post struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+type PostPage struct {
+	Posts      []*FeedPost `json:"posts"`
+	NextCursor *int64      `json:"next_cursor"`
+}
+
 type CreatePostPayload struct {
 	Body   string `json:"body" validate:"required,max=255"`
 	UserID int64  `json:"user_id"`

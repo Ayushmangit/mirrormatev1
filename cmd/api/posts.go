@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	domain "github.com/Ayushmangit/mirrormatev1/internal/Domain"
 )
@@ -40,7 +41,35 @@ func (app *application) createPostHandler(w http.ResponseWriter, r *http.Request
 }
 
 func (app *application) listUserPostsHandler(w http.ResponseWriter, r *http.Request) {
-	posts, err := app.service.Post.List(r.Context(), r.PathValue("handle"))
+	q := r.URL.Query()
+
+	limit := 20
+	if raw := q.Get("limit"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil {
+			app.BadRequest(w, r, err)
+			return
+		}
+		limit = parsed
+	}
+
+	var cursor *int64
+	if raw := q.Get("cursor"); raw != "" {
+		parsed, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			app.BadRequest(w, r, err)
+			return
+		}
+		cursor = &parsed
+	}
+
+	page, err := app.service.Post.List(
+		r.Context(),
+		r.PathValue("handle"),
+		limit,
+		cursor,
+	)
+
 	if errors.Is(err, domain.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -49,7 +78,58 @@ func (app *application) listUserPostsHandler(w http.ResponseWriter, r *http.Requ
 		app.InternalServerError(w, r, err)
 		return
 	}
-	if err := app.jsonResponse(w, http.StatusOK, map[string]any{"posts": posts}); err != nil {
+
+	if err := app.jsonResponse(w, http.StatusOK, map[string]any{
+		"page": page,
+	}); err != nil {
+		app.InternalServerError(w, r, err)
+		return
+	}
+}
+
+func (app *application) listDiscoverPostsHandler(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	q := r.URL.Query()
+
+	limit := 21
+
+	if raw := q.Get("limit"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil {
+			app.BadRequest(w, r, err)
+			return
+		}
+
+		limit = parsed
+	}
+
+	var cursor *int64
+
+	if raw := q.Get("cursor"); raw != "" {
+		parsed, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			app.BadRequest(w, r, err)
+			return
+		}
+
+		cursor = &parsed
+	}
+
+	page, err := app.service.Post.ListDiscover(
+		r.Context(),
+		limit,
+		cursor,
+	)
+	if err != nil {
+		app.InternalServerError(w, r, err)
+		return
+	}
+
+	if err := app.jsonResponse(w, http.StatusOK, map[string]any{
+		"page": page,
+	}); err != nil {
 		app.InternalServerError(w, r, err)
 		return
 	}

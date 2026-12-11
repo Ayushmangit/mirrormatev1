@@ -57,47 +57,149 @@ func (s *PostStore) Create(ctx context.Context, post *domain.Post) error {
 	return nil
 }
 
-func (s *PostStore) List(ctx context.Context, handle string) ([]*domain.Post, error) {
+func (s *PostStore) List(
+	ctx context.Context,
+	handle string,
+	limit int,
+	cursor *int64,
+) (*domain.PostPage, error) {
 	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
 	defer cancel()
 
-	rows, err := s.db.QueryContext(ctx, `
-		select p.id, p.user_id, p.body, p.created_at
-		from users u
-		join posts p on p.user_id = u.id
-		where u.handle = $1
-		order by p.created_at desc, p.id desc
-		limit 20
-	`, handle)
+	query := `
+		SELECT p.id, u.handle, p.body, p.created_at
+		FROM users u
+		JOIN posts p ON p.user_id = u.id
+		WHERE u.handle = $1
+		  AND ($2::bigint IS NULL OR p.id < $2)
+		ORDER BY p.id DESC
+		LIMIT $3
+	`
+
+	rows, err := s.db.QueryContext(ctx, query, handle, cursor, limit+1)
 	if err != nil {
 		return nil, fmt.Errorf("query posts: %w", err)
 	}
-	defer rows.Close()
 
-	posts := make([]*domain.Post, 0, 20)
+	posts := make([]*domain.FeedPost, 0, limit+1)
+
 	for rows.Next() {
-		var p domain.Post
-		if err := rows.Scan(&p.ID, &p.UserID, &p.Body, &p.CreatedAt); err != nil {
+		var p domain.FeedPost
+
+		if err := rows.Scan(
+			&p.ID,
+			&p.Handle,
+			&p.Body,
+			&p.CreatedAt,
+		); err != nil {
+			rows.Close()
 			return nil, fmt.Errorf("scan post: %w", err)
 		}
+
 		posts = append(posts, &p)
 	}
+
 	if err := rows.Err(); err != nil {
+		rows.Close()
 		return nil, fmt.Errorf("iterate posts: %w", err)
 	}
-	rows.Close() // release the connection before the follow-up query
+
+	if err := rows.Close(); err != nil {
+		return nil, fmt.Errorf("close post rows: %w", err)
+	}
 
 	if len(posts) == 0 {
 		var exists bool
-		err := s.db.QueryRowContext(ctx,
-			`select exists(select 1 from users where handle = $1)`, handle,
+
+		err := s.db.QueryRowContext(
+			ctx,
+			`SELECT EXISTS(SELECT 1 FROM users WHERE handle = $1)`,
+			handle,
 		).Scan(&exists)
 		if err != nil {
 			return nil, fmt.Errorf("check user: %w", err)
 		}
+
 		if !exists {
 			return nil, domain.ErrNotFound
 		}
 	}
-	return posts, nil
+
+	page := &domain.PostPage{
+		Posts: posts,
+	}
+
+	if len(posts) > limit {
+		posts = posts[:limit]
+
+		nextCursor := posts[len(posts)-1].ID
+		page.NextCursor = &nextCursor
+	}
+
+	page.Posts = posts
+
+	return page, nil
+}
+
+func (s *PostStore) ListDiscover(
+	ctx context.Context,
+	limit int,
+	cursor *int64,
+) (*domain.PostPage, error) {
+	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
+	defer cancel()
+
+	query := `
+SELECT
+    p.id,
+    u.handle,
+    p.body,
+    p.created_at
+FROM posts p
+JOIN users u ON u.id = p.user_id
+WHERE ($1::bigint IS NULL OR p.id < $1)
+ORDER BY p.id DESC
+LIMIT $2
+    `
+
+	rows, err := s.db.QueryContext(ctx, query, cursor, limit+1)
+	if err != nil {
+		return nil, fmt.Errorf("query discover posts: %w", err)
+	}
+	defer rows.Close()
+
+	posts := make([]*domain.FeedPost, 0, limit+1)
+
+	for rows.Next() {
+		var post domain.FeedPost
+
+		if err := rows.Scan(
+			&post.ID,
+			&post.Handle,
+			&post.Body,
+			&post.CreatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("scan discover post: %w", err)
+		}
+		posts = append(posts, &post)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate discover posts: %w", err)
+	}
+
+	page := &domain.PostPage{
+		Posts: posts,
+	}
+
+	if len(posts) > limit {
+		posts = posts[:limit]
+
+		nextCursor := posts[len(posts)-1].ID
+		page.NextCursor = &nextCursor
+	}
+
+	page.Posts = posts
+
+	return page, nil
 }

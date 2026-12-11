@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 
 	domain "github.com/Ayushmangit/mirrormatev1/internal/Domain"
 	"github.com/Ayushmangit/mirrormatev1/internal/store"
@@ -29,10 +30,43 @@ func (s *PostService) Create(ctx context.Context, payload domain.CreatePostPaylo
 	return nil
 }
 
-func (s *PostService) List(ctx context.Context, handle string) ([]*domain.Post, error) {
-	posts, err := s.store.Post.List(ctx, handle)
+func (s *PostService) List(
+	ctx context.Context,
+	handle string,
+	limit int,
+	cursor *int64,
+) (*domain.PostPage, error) {
+	if limit < 1 {
+		limit = 20
+	}
+	limit = min(limit, 100)
+
+	if cursor != nil && *cursor < 1 {
+		return nil, fmt.Errorf("cursor must be a positive post ID")
+	}
+
+	page, err := s.store.Post.List(ctx, handle, limit, cursor)
 	if err != nil {
 		return nil, err
 	}
-	return posts, nil
+
+	return page, nil
+}
+
+func (s *PostService) ListDiscover(
+	ctx context.Context,
+	limit int,
+	cursor *int64,
+) (*domain.PostPage, error) {
+	if limit < 1 {
+		limit = 21
+	}
+
+	limit = min(limit, 100)
+
+	if cursor != nil && *cursor < 1 {
+		return nil, fmt.Errorf("cursor must be a positive post ID")
+	}
+
+	return s.store.Post.ListDiscover(ctx, limit, cursor)
 }

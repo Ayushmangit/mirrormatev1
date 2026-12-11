@@ -43,3 +43,6 @@ Thumbs.db
 .envrc.save
 bin/
 node_modules/
+
+/testdata/
+
