@@ -31,6 +31,7 @@ type Service struct {
 	CareerPreference interface {
 		Save(ctx context.Context, preference *domain.CareerPreference) error
 		GetByUserID(ctx context.Context, userID int64) (*domain.CareerPreference, error)
+	}
 	Skill interface {
 		Update(ctx context.Context, userID int64, payload domain.CreateSkillPayload) (*domain.Skill, error)
 		Get(ctx context.Context, userID int64) (*domain.Skill, error)
@@ -51,6 +52,6 @@ func New(storage store.Storage, auth auth.Authenticator, authCfg AuthConfig, tl 
 		Follow:           NewFollowService(storage, tl),
 		Feed:             NewFeedService(storage, tl),
 		CareerPreference: NewCareerPreferenceService(storage),
-		Skill:  NewSkillService(storage),
+		Skill:            NewSkillService(storage),
 	}
 }
