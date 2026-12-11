@@ -28,6 +28,10 @@ type Storage struct {
 	Feed interface {
 		List(ctx context.Context, ids []int64, limit int, cursor int64) (*domain.Page, error)
 	}
+	Skill interface {
+		Upsert(ctx context.Context, skill *domain.Skill) error
+		GetByUserID(ctx context.Context, userID int64) (*domain.Skill, error)
+	}
 }
 
 func NewStorage(db *sql.DB) Storage {
@@ -36,5 +40,6 @@ func NewStorage(db *sql.DB) Storage {
 		Post:   NewPostStore(db),
 		Follow: NewFollowStore(db),
 		Feed:   NewFeedStore(db),
+		Skill:  NewSkillStore(db),
 	}
 }

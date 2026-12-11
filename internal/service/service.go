@@ -27,6 +27,10 @@ type Service struct {
 	Feed interface {
 		List(ctx context.Context, limit int, user, cursor int64) (*domain.Page, error)
 	}
+	Skill interface {
+		Update(ctx context.Context, userID int64, payload domain.CreateSkillPayload) (*domain.Skill, error)
+		Get(ctx context.Context, userID int64) (*domain.Skill, error)
+	}
 }
 
 type AuthConfig struct {
@@ -42,5 +46,6 @@ func New(storage store.Storage, auth auth.Authenticator, authCfg AuthConfig, tl 
 		Post:   NewPostService(storage),
 		Follow: NewFollowService(storage, tl),
 		Feed:   NewFeedService(storage, tl),
+		Skill:  NewSkillService(storage),
 	}
 }
