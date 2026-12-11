@@ -41,7 +41,7 @@ func (app *application) handleFollowError(w http.ResponseWriter, r *http.Request
 	switch {
 	case errors.Is(err, domain.ErrNotFound):
 		app.NotFound(w, r, err)
-	case errors.Is(err, domain.ErrConflictFollows):
+	case errors.Is(err, domain.ErrConflict):
 		app.Conflict(w, r, err)
 	default:
 		app.InternalServerError(w, r, err)

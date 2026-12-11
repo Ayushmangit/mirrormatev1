@@ -69,13 +69,20 @@ func (app *application) mount() http.Handler {
 		r.Route("/users", func(r chi.Router) {
 			r.Post("/", app.registerUserHandler)
 			r.Post("/login", app.loginUserHandler)
+
 			r.Group(func(r chi.Router) {
 				r.Use(app.AuthTokenMiddleware)
+
 				r.Get("/search", app.searchUsersHandler)
 				r.Get("/me", app.getMeHandler)
+
+				r.Get("/me/career-preferences", app.getCareerPreferenceHandler)
+				r.Put("/me/career-preferences", app.saveCareerPreferenceHandler)
 			})
+
 			r.Route("/{handle}", func(r chi.Router) {
 				r.Use(app.AuthTokenMiddleware)
+
 				r.Get("/posts", app.listUserPostsHandler)
 				r.Put("/follow", app.followUserHandler)
 				r.Delete("/follow", app.unfollowUserHandler)
@@ -87,6 +94,7 @@ func (app *application) mount() http.Handler {
 			r.Get("/", app.listDiscoverPostsHandler)
 			r.Post("/", app.createPostHandler)
 		})
+
 		r.Route("/feed", func(r chi.Router) {
 			r.Use(app.AuthTokenMiddleware)
 			r.Get("/", app.listFeedHandler)

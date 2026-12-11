@@ -50,7 +50,7 @@ func (s *FollowStore) Follow(ctx context.Context, followerID int64, handle strin
 	}
 
 	if followerID == followeeID {
-		return domain.ErrConflictFollows
+		return domain.ErrConflict
 	}
 
 	q := `

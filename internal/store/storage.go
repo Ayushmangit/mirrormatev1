@@ -29,13 +29,19 @@ type Storage struct {
 	Feed interface {
 		List(ctx context.Context, ids []int64, limit int, cursor int64) (*domain.Page, error)
 	}
+	CareerPreference interface {
+		Create(ctx context.Context, preference *domain.CareerPreference) error
+		GetByUserID(ctx context.Context, userID int64) (*domain.CareerPreference, error)
+		Update(ctx context.Context, preference *domain.CareerPreference) error
+	}
 }
 
 func NewStorage(db *sql.DB) Storage {
 	return Storage{
-		User:   NewUserStore(db),
-		Post:   NewPostStore(db),
-		Follow: NewFollowStore(db),
-		Feed:   NewFeedStore(db),
+		User:             NewUserStore(db),
+		Post:             NewPostStore(db),
+		Follow:           NewFollowStore(db),
+		Feed:             NewFeedStore(db),
+		CareerPreference: NewCareerPreferenceStore(db),
 	}
 }

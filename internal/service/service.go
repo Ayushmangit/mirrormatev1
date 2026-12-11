@@ -28,6 +28,10 @@ type Service struct {
 	Feed interface {
 		List(ctx context.Context, limit int, user, cursor int64) (*domain.Page, error)
 	}
+	CareerPreference interface {
+		Save(ctx context.Context, preference *domain.CareerPreference) error
+		GetByUserID(ctx context.Context, userID int64) (*domain.CareerPreference, error)
+	}
 }
 
 type AuthConfig struct {
@@ -39,9 +43,10 @@ type AuthConfig struct {
 
 func New(storage store.Storage, auth auth.Authenticator, authCfg AuthConfig, tl cachex.Storage) Service {
 	return Service{
-		User:   NewUserService(storage, auth, authCfg),
-		Post:   NewPostService(storage),
-		Follow: NewFollowService(storage, tl),
-		Feed:   NewFeedService(storage, tl),
+		User:             NewUserService(storage, auth, authCfg),
+		Post:             NewPostService(storage),
+		Follow:           NewFollowService(storage, tl),
+		Feed:             NewFeedService(storage, tl),
+		CareerPreference: NewCareerPreferenceService(storage),
 	}
 }
