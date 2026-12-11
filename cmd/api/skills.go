@@ -47,7 +47,14 @@ func (app *application) updateSkillsHandler(w http.ResponseWriter, r *http.Reque
 
 	skill, err := app.service.Skill.Update(r.Context(), user.ID, payload)
 	if err != nil {
-		app.InternalServerError(w, r, err)
+		switch {
+		case errors.Is(err, domain.ErrBadRequest):
+			app.BadRequest(w, r, err)
+		case errors.Is(err, domain.ErrNotFound):
+			app.NotFound(w, r, err)
+		default:
+			app.InternalServerError(w, r, err)
+		}
 		return
 	}
 	if err := app.jsonResponse(w, http.StatusOK, map[string]any{"skill": skill}); err != nil {

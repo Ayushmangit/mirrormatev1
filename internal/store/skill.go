@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 
 	domain "github.com/Ayushmangit/mirrormatev1/internal/Domain"
 	"github.com/lib/pq"
@@ -18,10 +19,17 @@ func NewSkillStore(db *sql.DB) *SkillStore {
 }
 
 func (s *SkillStore) Upsert(ctx context.Context, skill *domain.Skill) error {
+	if skill == nil {
+		return fmt.Errorf("upsert skill: %w", domain.ErrBadRequest)
+	}
+	if skill.UserID <= 0 {
+		return fmt.Errorf("upsert skill: invalid user id: %w", domain.ErrBadRequest)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
 	defer cancel()
 
-	return s.db.QueryRowContext(ctx, `
+	err := s.db.QueryRowContext(ctx, `
 		INSERT INTO skills (user_id, skills, language)
 		VALUES ($1, $2, $3)
 		ON CONFLICT (user_id) DO UPDATE
@@ -29,9 +37,22 @@ func (s *SkillStore) Upsert(ctx context.Context, skill *domain.Skill) error {
 		RETURNING id
 	`, skill.UserID, pq.StringArray(skill.Skills), pq.StringArray(skill.Language)).
 		Scan(&skill.ID)
+
+	if err != nil {
+		var pqErr *pq.Error
+		if errors.As(err, &pqErr) && pqErr.Code == "23505" {
+			return domain.ErrConflict
+		}
+		return fmt.Errorf("upsert skill for user %d: %w", skill.UserID, err)
+	}
+	return nil
 }
 
 func (s *SkillStore) GetByUserID(ctx context.Context, userID int64) (*domain.Skill, error) {
+	if userID <= 0 {
+		return nil, fmt.Errorf("get skill: invalid user id: %w", domain.ErrBadRequest)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
 	defer cancel()
 
@@ -43,9 +64,9 @@ func (s *SkillStore) GetByUserID(ctx context.Context, userID int64) (*domain.Ski
 	`, userID).Scan(&skill.ID, &skill.UserID, (*pq.StringArray)(&skill.Skills), (*pq.StringArray)(&skill.Language))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, domain.ErrNotFound
+			return nil, fmt.Errorf("get skill for user %d: %w", userID, domain.ErrNotFound)
 		}
-		return nil, err
+		return nil, fmt.Errorf("get skill for user %d: %w", userID, err)
 	}
 	return &skill, nil
 }
