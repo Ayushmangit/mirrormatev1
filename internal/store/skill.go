@@ -19,13 +19,6 @@ func NewSkillStore(db *sql.DB) *SkillStore {
 }
 
 func (s *SkillStore) Upsert(ctx context.Context, skill *domain.Skill) error {
-	if skill == nil {
-		return fmt.Errorf("upsert skill: %w", domain.ErrBadRequest)
-	}
-	if skill.UserID <= 0 {
-		return fmt.Errorf("upsert skill: invalid user id: %w", domain.ErrBadRequest)
-	}
-
 	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
 	defer cancel()
 
@@ -49,10 +42,6 @@ func (s *SkillStore) Upsert(ctx context.Context, skill *domain.Skill) error {
 }
 
 func (s *SkillStore) GetByUserID(ctx context.Context, userID int64) (*domain.Skill, error) {
-	if userID <= 0 {
-		return nil, fmt.Errorf("get skill: invalid user id: %w", domain.ErrBadRequest)
-	}
-
 	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
 	defer cancel()
 

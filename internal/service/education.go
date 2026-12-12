@@ -54,5 +54,9 @@ func (s *EducationService) Create(ctx context.Context, userID int64, payload dom
 }
 
 func (s *EducationService) List(ctx context.Context, userID int64) ([]domain.Education, error) {
+
+	if userID <= 0 {
+		return nil, fmt.Errorf("list educations: invalid user id: %w", domain.ErrBadRequest)
+	}
 	return s.store.Education.ListByUserID(ctx, userID)
 }

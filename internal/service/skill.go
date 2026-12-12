@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 
 	domain "github.com/Ayushmangit/mirrormatev1/internal/Domain"
 	"github.com/Ayushmangit/mirrormatev1/internal/store"
@@ -16,6 +17,9 @@ func NewSkillService(storage store.Storage) *SkillService {
 }
 
 func (s *SkillService) Update(ctx context.Context, userID int64, payload domain.CreateSkillPayload) (*domain.Skill, error) {
+	if userID <= 0 {
+		return nil, fmt.Errorf("upsert skill: invalid user id: %w", domain.ErrBadRequest)
+	}
 	skill := &domain.Skill{
 		UserID:   userID,
 		Skills:   payload.Skills,
@@ -34,5 +38,8 @@ func (s *SkillService) Update(ctx context.Context, userID int64, payload domain.
 }
 
 func (s *SkillService) Get(ctx context.Context, userID int64) (*domain.Skill, error) {
+	if userID <= 0 {
+		return nil, fmt.Errorf("get skill: invalid user id: %w", domain.ErrBadRequest)
+	}
 	return s.store.Skill.GetByUserID(ctx, userID)
 }

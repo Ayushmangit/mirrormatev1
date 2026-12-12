@@ -19,13 +19,6 @@ func NewEducationStore(db *sql.DB) *EducationStore {
 }
 
 func (s *EducationStore) Create(ctx context.Context, education *domain.Education) error {
-	if education == nil {
-		return fmt.Errorf("create education: %w", domain.ErrBadRequest)
-	}
-	if education.UserID <= 0 {
-		return fmt.Errorf("create education: invalid user id: %w", domain.ErrBadRequest)
-	}
-
 	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
 	defer cancel()
 
@@ -52,9 +45,6 @@ func (s *EducationStore) Create(ctx context.Context, education *domain.Education
 }
 
 func (s *EducationStore) ListByUserID(ctx context.Context, userID int64) ([]domain.Education, error) {
-	if userID <= 0 {
-		return nil, fmt.Errorf("list educations: invalid user id: %w", domain.ErrBadRequest)
-	}
 
 	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
 	defer cancel()
