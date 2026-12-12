@@ -99,6 +99,11 @@ func (app *application) mount() http.Handler {
 			r.Get("/", app.getSkillsHandler)
 			r.Put("/", app.updateSkillsHandler)
 		})
+		r.Route("/education", func(r chi.Router) {
+			r.Use(app.AuthTokenMiddleware)
+			r.Get("/", app.listEducationHandler)
+			r.Post("/", app.createEducationHandler)
+		})
 		r.Route("/feed", func(r chi.Router) {
 			r.Use(app.AuthTokenMiddleware)
 			r.Get("/", app.listFeedHandler)
