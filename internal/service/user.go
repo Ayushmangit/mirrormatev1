@@ -84,3 +84,15 @@ func (s *UserService) Search(ctx context.Context, handle string, limit int) ([]d
 
 	return s.store.User.SearchByHandle(ctx, normalized, limit)
 }
+
+func (s *UserService) GetByHandle(ctx context.Context, handle string) (*domain.User, error) {
+	handle = strings.TrimSpace(handle)
+	handle = strings.TrimPrefix(handle, "@")
+	handle = strings.ToLower(strings.TrimSpace(handle))
+
+	if handle == "" {
+		return nil, fmt.Errorf("get user by handle: handle is required: %w", domain.ErrBadRequest)
+	}
+
+	return s.store.User.GetByHandle(ctx, handle)
+}

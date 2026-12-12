@@ -15,6 +15,7 @@ type Service struct {
 		Register(ctx context.Context, payload domain.RegisterPayload) error
 		Login(ctx context.Context, payload domain.LoginPayload) (string, error)
 		Search(ctx context.Context, handle string, limit int) ([]domain.PublicUser, error)
+		GetByHandle(ctx context.Context, handle string) (*domain.User, error)
 	}
 	Post interface {
 		Create(ctx context.Context, payload domain.CreatePostPayload) error
@@ -40,6 +41,17 @@ type Service struct {
 		Create(ctx context.Context, userID int64, payload domain.CreateEducationPayload) (*domain.Education, error)
 		List(ctx context.Context, userID int64) ([]domain.Education, error)
 	}
+	Employment interface {
+		Create(ctx context.Context, userID int64, payload domain.CreateEmploymentPayload) (*domain.Employment, error)
+		Get(ctx context.Context, employmentID, userID int64) (*domain.Employment, error)
+		List(ctx context.Context, userID int64) ([]domain.Employment, error)
+		Update(ctx context.Context, employmentID, userID int64, payload domain.CreateEmploymentPayload) (*domain.Employment, error)
+		Delete(ctx context.Context, employmentID, userID int64) error
+	}
+	Company interface {
+		Create(ctx context.Context, payload domain.CreateCompanyPayload) (*domain.Company, error)
+		Search(ctx context.Context, query string, limit int) ([]domain.Company, error)
+	}
 }
 
 type AuthConfig struct {
@@ -58,5 +70,7 @@ func New(storage store.Storage, auth auth.Authenticator, authCfg AuthConfig, tl 
 		CareerPreference: NewCareerPreferenceService(storage),
 		Skill:            NewSkillService(storage),
 		Education:        NewEducationService(storage),
+		Employment:       NewEmploymentService(storage),
+		Company:          NewCompanyService(storage),
 	}
 }

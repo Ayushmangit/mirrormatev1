@@ -16,6 +16,7 @@ type Storage struct {
 		GetByEmail(ctx context.Context, email string) (*domain.User, error)
 		GetByID(ctx context.Context, id int64) (*domain.User, error)
 		SearchByHandle(ctx context.Context, handle string, limit int) ([]domain.PublicUser, error)
+		GetByHandle(ctx context.Context, handle string) (*domain.User, error)
 	}
 	Post interface {
 		Create(ctx context.Context, post *domain.Post) error
@@ -42,6 +43,18 @@ type Storage struct {
 		Create(ctx context.Context, education *domain.Education) error
 		ListByUserID(ctx context.Context, userID int64) ([]domain.Education, error)
 	}
+	Company interface {
+		Create(ctx context.Context, company *domain.Company) error
+		GetByID(ctx context.Context, companyID int64) (*domain.Company, error)
+		Search(ctx context.Context, query string, limit int) ([]domain.Company, error)
+	}
+	Employment interface {
+		Create(ctx context.Context, employment *domain.Employment) error
+		GetByID(ctx context.Context, employmentID, userID int64) (*domain.Employment, error)
+		ListByUserID(ctx context.Context, userID int64) ([]domain.Employment, error)
+		Update(ctx context.Context, employment *domain.Employment) error
+		Delete(ctx context.Context, employmentID, userID int64) error
+	}
 }
 
 func NewStorage(db *sql.DB) Storage {
@@ -53,5 +66,7 @@ func NewStorage(db *sql.DB) Storage {
 		CareerPreference: NewCareerPreferenceStore(db),
 		Skill:            NewSkillStore(db),
 		Education:        NewEducationStore(db),
+		Company:          NewCompanyStore(db),
+		Employment:       NewEmploymentStore(db),
 	}
 }
