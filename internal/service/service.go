@@ -36,6 +36,10 @@ type Service struct {
 		Update(ctx context.Context, userID int64, payload domain.CreateSkillPayload) (*domain.Skill, error)
 		Get(ctx context.Context, userID int64) (*domain.Skill, error)
 	}
+	Education interface {
+		Create(ctx context.Context, userID int64, payload domain.CreateEducationPayload) (*domain.Education, error)
+		List(ctx context.Context, userID int64) ([]domain.Education, error)
+	}
 }
 
 type AuthConfig struct {
@@ -53,5 +57,6 @@ func New(storage store.Storage, auth auth.Authenticator, authCfg AuthConfig, tl 
 		Feed:             NewFeedService(storage, tl),
 		CareerPreference: NewCareerPreferenceService(storage),
 		Skill:            NewSkillService(storage),
+		Education:        NewEducationService(storage),
 	}
 }
