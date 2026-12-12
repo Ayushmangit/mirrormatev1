@@ -66,10 +66,15 @@ func (app *application) mount() http.Handler {
 	r.Use(middleware.Timeout(60 * time.Second))
 
 	r.Route("/v1", func(r chi.Router) {
+		// Users
 		r.Route("/users", func(r chi.Router) {
 			r.Post("/", app.registerUserHandler)
 			r.Post("/login", app.loginUserHandler)
 
+			// Public employment history
+			r.Get("/{handle}/employments", app.listEmploymentsHandler)
+
+			// Authenticated user routes
 			r.Group(func(r chi.Router) {
 				r.Use(app.AuthTokenMiddleware)
 
@@ -80,6 +85,7 @@ func (app *application) mount() http.Handler {
 				r.Put("/me/career-preferences", app.saveCareerPreferenceHandler)
 			})
 
+			// Authenticated profile routes
 			r.Route("/{handle}", func(r chi.Router) {
 				r.Use(app.AuthTokenMiddleware)
 
@@ -89,23 +95,52 @@ func (app *application) mount() http.Handler {
 			})
 		})
 
+		// Companies
+		r.Route("/companies", func(r chi.Router) {
+			r.Use(app.AuthTokenMiddleware)
+
+			r.Post("/", app.createCompanyHandler)
+			r.Get("/search", app.searchCompaniesHandler)
+		})
+
+		// Employment management
+		r.Route("/employments", func(r chi.Router) {
+			r.Use(app.AuthTokenMiddleware)
+
+			r.Post("/", app.createEmploymentHandler)
+			r.Get("/{employmentID}", app.getEmploymentHandler)
+			r.Put("/{employmentID}", app.updateEmploymentHandler)
+			r.Delete("/{employmentID}", app.deleteEmploymentHandler)
+		})
+
+		// Posts
 		r.Route("/posts", func(r chi.Router) {
 			r.Use(app.AuthTokenMiddleware)
+
 			r.Get("/", app.listDiscoverPostsHandler)
 			r.Post("/", app.createPostHandler)
 		})
+
+		// Skills
 		r.Route("/skills", func(r chi.Router) {
 			r.Use(app.AuthTokenMiddleware)
+
 			r.Get("/", app.getSkillsHandler)
 			r.Put("/", app.updateSkillsHandler)
 		})
+
+		// Education
 		r.Route("/education", func(r chi.Router) {
 			r.Use(app.AuthTokenMiddleware)
+
 			r.Get("/", app.listEducationHandler)
 			r.Post("/", app.createEducationHandler)
 		})
+
+		// Feed
 		r.Route("/feed", func(r chi.Router) {
 			r.Use(app.AuthTokenMiddleware)
+
 			r.Get("/", app.listFeedHandler)
 		})
 	})

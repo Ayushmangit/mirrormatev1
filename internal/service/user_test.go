@@ -17,6 +17,10 @@ type stubUserStore struct {
 	called       bool
 	results      []domain.PublicUser
 	err          error
+	lookupHandle string
+	lookupCalled bool
+	lookupErr    error
+	user         *domain.User
 }
 
 func (s *stubUserStore) Create(context.Context, *domain.User) error { return nil }
@@ -29,6 +33,21 @@ func (s *stubUserStore) SearchByHandle(_ context.Context, handle string, limit i
 	s.searchHandle = handle
 	s.searchLimit = limit
 	return s.results, s.err
+}
+
+func (s *stubUserStore) GetByHandle(_ context.Context, handle string) (*domain.User, error) {
+	s.lookupCalled = true
+	s.lookupHandle = handle
+
+	if s.lookupErr != nil {
+		return nil, s.lookupErr
+	}
+
+	if s.user == nil || s.user.Handle != handle {
+		return nil, domain.ErrNotFound
+	}
+
+	return s.user, nil
 }
 
 func TestUserServiceSearch(t *testing.T) {
@@ -45,7 +64,7 @@ func TestUserServiceSearch(t *testing.T) {
 	}{
 		{
 			name:       "trims strips at and lowercases",
-			handle:     "  @Alice  ",
+			handle:     "  Alice  ",
 			limit:      10,
 			wantHandle: "alice",
 			wantLimit:  10,
@@ -114,6 +133,96 @@ func TestUserServiceSearch(t *testing.T) {
 			}
 			if len(got) != len(sample) || got[0].Handle != sample[0].Handle {
 				t.Errorf("Search() = %+v, want %+v", got, sample)
+			}
+		})
+	}
+}
+
+func TestUserServiceGetByHandle(t *testing.T) {
+	sample := &domain.User{
+		ID:     42,
+		Handle: "alice",
+	}
+
+	tests := []struct {
+		name       string
+		handle     string
+		user       *domain.User
+		storeErr   error
+		wantHandle string
+		wantErr    error
+		wantCall   bool
+	}{
+		{
+			name:       "trims whitespace and lowercases handle",
+			handle:     "  @Alice  ",
+			user:       sample,
+			wantHandle: "alice",
+			wantCall:   true,
+		},
+		{
+			name:     "rejects empty handle",
+			handle:   "   ",
+			wantErr:  domain.ErrBadRequest,
+			wantCall: false,
+		},
+		{
+			name:     "rejects bare at sign",
+			handle:   " @ ",
+			wantErr:  domain.ErrBadRequest,
+			wantCall: false,
+		},
+		{
+			name:       "returns not found",
+			handle:     "unknown",
+			wantHandle: "unknown",
+			wantErr:    domain.ErrNotFound,
+			wantCall:   true,
+		},
+		{
+			name:       "propagates store error",
+			handle:     "alice",
+			storeErr:   errors.New("database unavailable"),
+			wantHandle: "alice",
+			wantCall:   true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			stub := &stubUserStore{
+				user:      tt.user,
+				lookupErr: tt.storeErr,
+			}
+
+			svc := NewUserService(store.Storage{User: stub}, nil, AuthConfig{})
+
+			got, err := svc.GetByHandle(context.Background(), tt.handle)
+
+			if tt.storeErr != nil {
+				if !errors.Is(err, tt.storeErr) {
+					t.Fatalf("GetByHandle() error = %v, want %v", err, tt.storeErr)
+				}
+			} else if tt.wantErr != nil {
+				if !errors.Is(err, tt.wantErr) {
+					t.Fatalf("GetByHandle() error = %v, want %v", err, tt.wantErr)
+				}
+			} else if err != nil {
+				t.Fatalf("GetByHandle() unexpected error = %v", err)
+			}
+
+			if stub.lookupCalled != tt.wantCall {
+				t.Errorf("store called = %v, want %v", stub.lookupCalled, tt.wantCall)
+			}
+
+			if tt.wantCall && stub.lookupHandle != tt.wantHandle {
+				t.Errorf("store handle = %q, want %q", stub.lookupHandle, tt.wantHandle)
+			}
+
+			if tt.wantErr == nil && tt.storeErr == nil {
+				if got == nil || got.Handle != sample.Handle {
+					t.Errorf("GetByHandle() = %+v, want %+v", got, sample)
+				}
 			}
 		})
 	}

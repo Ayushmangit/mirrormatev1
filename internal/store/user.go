@@ -139,3 +139,27 @@ func (s *UserStore) SearchByHandle(ctx context.Context, handle string, limit int
 
 	return users, nil
 }
+
+func (s *UserStore) GetByHandle(ctx context.Context, handle string) (*domain.User, error) {
+	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
+	defer cancel()
+
+	var user domain.User
+
+	err := s.db.QueryRowContext(ctx, `
+		SELECT id, handle
+		FROM users
+		WHERE handle = $1
+	`, handle).Scan(
+		&user.ID,
+		&user.Handle,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrNotFound
+		}
+		return nil, err
+	}
+
+	return &user, nil
+}
