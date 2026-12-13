@@ -1,3 +1,4 @@
+
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../store/hooks'
@@ -18,14 +19,23 @@ export default function Login() {
 
   return (
     <main className="auth-page">
-      <Link to="/" className="brand auth-brand"><span className="brand-mark">m</span><span>mirrormate</span></Link>
+      <Link to="/" className="brand auth-brand"><span className="brand-mark">M</span><span>Mirrormate</span></Link>
 
       <div className="auth-layout">
         <section className="auth-story">
-          <span><p className="auth-welcome">Welcome back</p></span><span className="eyebrow">A LITTLE CLOSER, EVERY DAY</span><h1>Good work is better when it's shared.</h1><p>Meet thoughtful people, trade perspective, and make room for what comes next.</p></section>
+          <span className="eyebrow">A LITTLE CLOSER, EVERY DAY</span>
+          <h1>Every workplace has a story. What's yours?</h1>
+          <p>Meet thoughtful people, trade perspective, and make room for what comes next.</p>
+          <div className="auth-story-note">
+            <span>Find your people.<br />
+              <strong>Keep your perspective.</strong>
+            </span>
+          </div>
+        </section>
+
         <section className="surface auth-card">
 
-          <span className="eyebrow"></span><h2>Sign in to Mirrormate</h2><p className="auth-subtitle">Pick up where your community left off.</p>
+          <span className="eyebrow">WELCOME BACK TO TRANSPARENCY</span><h2>Sign in to Mirrormate</h2><p className="auth-subtitle">Pick up where your community left off.</p>
 
           <form onSubmit={submit} noValidate>
 
@@ -41,7 +51,7 @@ export default function Login() {
           <p className="auth-switch">New to Mirrormate? <Link to="/register">Create an account</Link></p>
         </section>
       </div>
-      <footer className="auth-footer">A more considered kind of connection. <span> Mirrormate</span></footer>
+      <footer className="auth-footer">A more considered kind of connection. <span>2026 Mirrormate</span></footer>
     </main>
   )
 }

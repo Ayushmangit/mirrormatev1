@@ -46,8 +46,8 @@ export default function Register() {
   return (
     <main className="auth-page">
       <Link to="/" className="brand auth-brand">
-        <span className="brand-mark">m</span>
-        <span>mirrormate</span>
+        <span className="brand-mark">M</span>
+        <span>Mirrormate</span>
       </Link>
       <div className="auth-layout">
         <section className="auth-story">
@@ -61,7 +61,7 @@ export default function Register() {
         <section className="surface auth-card register-card">
           <span className="eyebrow">JOIN THE COMMUNITY</span>
           <h2>Create your account</h2>
-          <p className="auth-subtitle">A few details, then your in.</p>
+          <p className="auth-subtitle">A few details, then you're in.</p>
           <form onSubmit={submit} noValidate>
             <label className="field" htmlFor="register-handle">
               <span className="field-label">Username</span>
