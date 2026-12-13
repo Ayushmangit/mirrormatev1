@@ -5,7 +5,7 @@ export default function Landing() {
   return (
     <main className="landing-page">
       <header className="landing-nav">
-        <Link className="brand" to="/" aria-label="Mirrormate"><span className="brand-mark">m</span><span>mirrormate</span></Link>
+        <Link className="brand" to="/" aria-label="Mirrormate"><span className="brand-mark">M</span><span>Mirrormate</span></Link>
         <nav aria-label="Account navigation"><Link to="/login">Sign in</Link><Link className="button button-primary" to="/register">Join Mirrormate <ArrowRight size={15} /></Link></nav>
       </header>
       <section className="landing-hero">
