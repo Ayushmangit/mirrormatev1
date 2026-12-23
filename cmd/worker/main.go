@@ -1,13 +1,11 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
-	"strconv"
 	"syscall"
 	"time"
 
@@ -38,9 +36,10 @@ func run() error {
 	)
 
 	redisURL := env.GetString("REDIS_ADDR", "")
-	big, err := strconv.Atoi(cmp.Or(os.Getenv("BIG_ACCOUNT"), "1000"))
-	if err != nil {
-		return fmt.Errorf("BIG_ACCOUNT: %w", err)
+	big := env.GetInt("BIG_ACCOUNT", 1000)
+	workers := env.GetInt("WORKERS", 4)
+	if workers < 1 {
+		return fmt.Errorf("WORKERS: %q is not a number of workers", os.Getenv("WORKERS"))
 	}
 
 	database, err := db.New(
@@ -68,7 +67,17 @@ func run() error {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 	logger.Info("worker started")
 
-	w.Run(ctx, time.Second)
+	jobTimeout, err := time.ParseDuration(env.GetString("JOB_TIMEOUT", "1m"))
+	if err != nil {
+		return fmt.Errorf("JOB_TIMEOUT: %w", err)
+	}
+	grace, err := time.ParseDuration(env.GetString("JOB_GRACE", "20s"))
+	if err != nil {
+		return fmt.Errorf("JOB_GRACE: %w", err)
+	}
+
+	slog.Info("working", "workers", workers, "connections", database.Stats().MaxOpenConnections)
+	w.Run(ctx, workers, time.Second, jobTimeout, grace)
 	logger.Info("worker stopped")
 	return nil
 }
