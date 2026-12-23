@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"time"
 )
 
 type DB interface {
@@ -18,9 +19,10 @@ func Enqueue(ctx context.Context, db DB, kind string, payload any) error {
 
 	_, err = db.ExecContext(
 		ctx,
-		`INSERT INTO jobs (kind, payload) VALUES ($1, $2)`,
+		`insert into jobs (kind, payload, created_at, run_at) values ($1, $2, $3, $3)`,
 		kind,
 		data,
+		time.Now(),
 	)
 
 	return err
