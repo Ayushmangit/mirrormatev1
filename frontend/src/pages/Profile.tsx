@@ -12,6 +12,7 @@ import { Avatar, Button, EmptyState, LoadingState } from "../components/Ui";
 import Nav from "./Nav";
 import { PostCard } from "./Posts";
 
+
 export default function Profile() {
   const { handle: raw = "" } = useParams();
   const handle = normalizeHandle(decodeURIComponent(raw));
@@ -141,7 +142,7 @@ export default function Profile() {
                   </Button>
                 )}
 
-                {isMe && <span className="you-badge">Your profile</span>}
+                {isMe && <Link to="/edit"> Edit profile</Link>}
               </div>
 
               <div className="profile-metrics">
