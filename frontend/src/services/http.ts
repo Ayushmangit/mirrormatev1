@@ -15,17 +15,22 @@ export const setUnauthorizedHandler = (fn: () => void) => {
 
 http.interceptors.request.use((config) => {
   const token = tokenStore.get();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (token && !config.headers.Authorization)
+    config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
 http.interceptors.response.use(
   (r) => r,
   (error: AxiosError) => {
-    // 401 from a protected route = missing/expired/invalid token. Login itself also uses 401 for bad credentials.
+    const requestAuthorization =
+      error.config?.headers?.get("Authorization") ?? null;
+    const currentToken = tokenStore.get();
     if (
       error.response?.status === 401 &&
-      !error.config?.url?.endsWith("/login")
+      !error.config?.url?.endsWith("/login") &&
+      currentToken &&
+      requestAuthorization === `Bearer ${currentToken}`
     )
       onUnauthorized?.();
     return Promise.reject(error);

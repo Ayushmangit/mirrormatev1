@@ -19,6 +19,16 @@ export interface LoginRequest {
 export interface LoginResponse {
   token: string;
 }
+export interface User {
+  id: number;
+  handle: string;
+  email: string;
+  followers_count: number;
+  created_at: string;
+}
+export interface CurrentUserResponse {
+  user: User;
+}
 export interface MessageResponse {
   msg: string;
 }

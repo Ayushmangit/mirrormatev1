@@ -1,63 +1,33 @@
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import {
-  createAsyncThunk,
-  createSlice,
-  type PayloadAction,
-} from "@reduxjs/toolkit";
-import { authService } from "../services/authService";
-import { toApiError } from "../services/http";
-import type { LoginRequest } from "../types/api";
-import { decodeToken, isExpired } from "../utils/jwt";
-import {
-  emailStore,
-  handleDirectory,
-  handleStore,
-  tokenStore,
-} from "../utils/storage";
+  loginUserRequest,
+  registerUserRequest,
+  restoreSession,
+} from "./authThunks";
+import type { User } from "../types/api";
+import { tokenStore } from "../utils/storage";
 
 interface AuthState {
   token: string | null;
-  userId: number | null;
-  handle: string | null;
-  email: string | null;
-  status: "idle" | "loading";
+  user: User | null;
+  status: "idle" | "loading" | "succeeded" | "failed";
   error: string | null;
+  registrationStatus: "idle" | "loading" | "succeeded" | "failed";
+  registrationError: string | null;
+  registrationMessage: string | null;
+  activeRequestId: string | null;
 }
 
-function restore(): Pick<AuthState, "token" | "userId" | "handle" | "email"> {
-  const token = tokenStore.get();
-  const info = token ? decodeToken(token) : null;
-  if (!token || !info || isExpired(info)) {
-    tokenStore.clear();
-    emailStore.clear();
-    handleStore.clear();
-    return { token: null, userId: null, handle: null, email: null };
-  }
-  return {
-    token,
-    userId: info.userId,
-    handle: handleStore.get(),
-    email: emailStore.get(),
-  };
-}
-
-const initialState: AuthState = { ...restore(), status: "idle", error: null };
-
-export const login = createAsyncThunk<
-  { token: string; email: string },
-  LoginRequest,
-  { rejectValue: string }
->("auth/login", async (creds, { rejectWithValue }) => {
-  try {
-    const { token } = await authService.login(creds);
-    return { token, email: creds.email };
-  } catch (e) {
-    const err = toApiError(e);
-    // Backend answers 401 for unknown email, but a wrong password currently surfaces as a 500.
-    if (err.status === 401 || err.status === 500)
-      return rejectWithValue("Incorrect email or password.");
-    return rejectWithValue(err.message);
-  }
-});
+const initialState: AuthState = {
+  token: tokenStore.get(),
+  user: null,
+  status: "idle",
+  error: null,
+  registrationStatus: "idle",
+  registrationError: null,
+  registrationMessage: null,
+  activeRequestId: null,
+};
 
 const slice = createSlice({
   name: "auth",
@@ -65,48 +35,87 @@ const slice = createSlice({
   reducers: {
     logout(state) {
       tokenStore.clear();
-      handleStore.clear();
-      emailStore.clear();
       Object.assign(state, {
         token: null,
-        userId: null,
-        handle: null,
-        email: null,
+        user: null,
+        status: "idle",
         error: null,
+        registrationStatus: "idle",
+        registrationError: null,
+        registrationMessage: null,
+        activeRequestId: null,
       });
     },
-    setHandle(state, a: PayloadAction<string>) {
-      state.handle = a.payload;
-      handleStore.set(a.payload);
+    setHandle(state, action: PayloadAction<string>) {
+      if (state.user) state.user.handle = action.payload;
+    },
+    resetRegistration(state) {
+      state.registrationStatus = "idle";
+      state.registrationError = null;
+      state.registrationMessage = null;
     },
   },
-  extraReducers: (b) => {
-    b.addCase(login.pending, (s) => {
-      s.status = "loading";
-      s.error = null;
-    });
-    b.addCase(login.fulfilled, (s, { payload }) => {
-      const info = decodeToken(payload.token);
-      s.status = "idle";
-      if (!info) {
-        s.error = "The server returned an unreadable token.";
-        return;
-      }
-      tokenStore.set(payload.token);
-      s.token = payload.token;
-      s.userId = info.userId;
-      s.email = payload.email;
-      emailStore.set(payload.email);
-      s.handle = handleDirectory.lookup(payload.email);
-      if (s.handle) handleStore.set(s.handle);
-      else handleStore.clear();
-    });
-    b.addCase(login.rejected, (s, a) => {
-      s.status = "idle";
-      s.error = a.payload ?? "Login failed.";
-    });
+  extraReducers: (builder) => {
+    builder
+      .addCase(loginUserRequest.pending, (state, action) => {
+        state.status = "loading";
+        state.error = null;
+        state.token = null;
+        state.user = null;
+        state.activeRequestId = action.meta.requestId;
+        tokenStore.clear();
+      })
+      .addCase(loginUserRequest.fulfilled, (state, action) => {
+        if (state.activeRequestId !== action.meta.requestId) return;
+        state.status = "succeeded";
+        state.token = action.payload.token;
+        state.user = action.payload.user;
+        state.activeRequestId = null;
+        tokenStore.set(action.payload.token);
+      })
+      .addCase(loginUserRequest.rejected, (state, action) => {
+        if (state.activeRequestId !== action.meta.requestId) return;
+        state.status = "failed";
+        state.error = action.payload ?? "Login failed. Please try again.";
+        state.activeRequestId = null;
+      })
+      .addCase(restoreSession.pending, (state, action) => {
+        state.status = "loading";
+        state.error = null;
+        state.activeRequestId = action.meta.requestId;
+      })
+      .addCase(restoreSession.fulfilled, (state, action) => {
+        if (state.activeRequestId !== action.meta.requestId) return;
+        state.status = "succeeded";
+        state.token = action.payload.token;
+        state.user = action.payload.user;
+        state.activeRequestId = null;
+      })
+      .addCase(restoreSession.rejected, (state, action) => {
+        if (state.activeRequestId !== action.meta.requestId) return;
+        state.status = "failed";
+        state.error = action.payload ?? "Unable to verify your session.";
+        state.activeRequestId = null;
+        if (!tokenStore.get()) {
+          state.token = null;
+          state.user = null;
+        }
+      })
+      .addCase(registerUserRequest.pending, (state) => {
+        state.registrationStatus = "loading";
+        state.registrationError = null;
+        state.registrationMessage = null;
+      })
+      .addCase(registerUserRequest.fulfilled, (state, action) => {
+        state.registrationStatus = "succeeded";
+        state.registrationMessage = action.payload.msg;
+      })
+      .addCase(registerUserRequest.rejected, (state, action) => {
+        state.registrationStatus = "failed";
+        state.registrationError = action.payload ?? "Registration failed.";
+      });
   },
 });
 
-export const { logout, setHandle } = slice.actions;
+export const { logout, resetRegistration, setHandle } = slice.actions;
 export default slice.reducer;
