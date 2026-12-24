@@ -16,7 +16,9 @@ interface SearchUser {
 export default function Nav() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { email, handle } = useAppSelector((s) => s.auth);
+  const { user } = useAppSelector((s) => s.auth);
+  const email = user?.email ?? null;
+  const handle = user?.handle ?? null;
   const location = useLocation();
 
   const [query, setQuery] = useState("");

@@ -376,6 +376,16 @@ summary:focus-visible {
   margin: 0;
   padding: 10px 12px;
 }
+.form-success {
+  background: #f0faf4;
+  border: 1px solid #c5e8d1;
+  border-radius: 8px;
+  color: #18733c;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+  padding: 10px 12px;
+}
 .loading-state {
   align-items: center;
   color: var(--muted);

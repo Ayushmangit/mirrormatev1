@@ -3,11 +3,10 @@ import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { authService } from "../services/authService";
 import { toApiError } from "../services/http";
-import { login } from "../store/authSlice";
+import { loginUser } from "../store/authThunks";
 import { useAppDispatch } from "../store/hooks";
 import type { RegisterRequest } from "../types/api";
 import { normalizeHandle } from "../utils/format";
-import { handleDirectory } from "../utils/storage";
 import { ArrowRight } from "lucide-react";
 
 type RegistrationForm = RegisterRequest & { confirmPassword: string };
@@ -35,10 +34,10 @@ export default function Register() {
       setLoading(false);
       return;
     }
-    handleDirectory.remember(email, handle);
-    const res = await dispatch(login({ email, password: v.password }));
+
+    const res = await dispatch(loginUser({ email, password: v.password }));
     setLoading(false);
-    navigate(login.fulfilled.match(res) ? "/home" : "/login", {
+    navigate(res.meta.requestStatus === "fulfilled" ? "/home" : "/login", {
       replace: true,
     });
   });
@@ -179,7 +178,7 @@ export default function Register() {
             Already part of Mirrormate? <Link to="/login">Sign in</Link>
           </p>
         </section>
-        z
+
       </div>
 
       <footer className="auth-footer">

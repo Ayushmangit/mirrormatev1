@@ -1,375 +1,460 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import {
-  ArrowRight,
-  Check,
-  ChevronRight,
-  Compass,
-  Sparkles,
-} from "lucide-react";
-import { http, toApiError } from "../services/http";
+  useCallback,
+  useEffect,
+  useState,
+  useRef,
+  type FormEvent,
+} from "react";
+
+import { Link } from "react-router-dom";
+import { ArrowRight, Compass, Sparkles } from "lucide-react";
+
+import { toApiError } from "../services/http";
 import { postService } from "../services/postService";
 import { feedService } from "../services/feedService";
-import { setHandle } from "../store/authSlice";
-import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { useAppSelector } from "../store/hooks";
+
 import type { FeedPost } from "../types/api";
-import { normalizeHandle } from "../utils/format";
-import { CreatePost, ProfileSummary, UserCard } from "../components/Feed";
-import { Button, EmptyState } from "../components/Ui";
+
+import { CreatePost } from "../components/Feed";
+import { EmptyState } from "../components/Ui";
+
 import Nav from "./Nav";
 import { PostCard, PostLoading } from "./Posts";
 
 export default function Home() {
-  const dispatch = useAppDispatch();
-  const { handle, userId } = useAppSelector((s) => s.auth);
+  const { user } = useAppSelector((s) => s.auth);
+  const handle = user?.handle ?? null;
 
-  const [error, setError] = useState<string | null>(null);
+  // Post creation states
   const [body, setBody] = useState("");
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
-  const [handleInput, setHandleInput] = useState("");
+  const [postError, setPostError] = useState<string | null>(null);
 
-  // Feed state
+  // Feed states
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [nextCursor, setNextCursor] = useState<number | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Infinite scrolling refs
+  const observerRef = useRef<HTMLDivElement | null>(null);
+  const loadingRef = useRef(false);
+  const requestVersion = useRef(0);
+  const cursorRef = useRef<number | null>(null);
+  const seenCursors = useRef(new Set<number>());
 
   // Load initial feed
   const load = useCallback(async () => {
-    try {
-      setError(null);
+    const version = ++requestVersion.current;
 
+    loadingRef.current = true;
+    cursorRef.current = null;
+    seenCursors.current.clear();
+
+    setLoadingMore(false);
+    setNextCursor(null);
+    setError(null);
+
+    try {
       const page = await feedService.list(20);
 
+      if (version !== requestVersion.current) return;
+
       setPosts(page.posts);
+
+      cursorRef.current = page.next_cursor;
       setNextCursor(page.next_cursor);
     } catch (err) {
-      setError(toApiError(err).message);
+      if (version === requestVersion.current) {
+        setError(toApiError(err).message);
+      }
+    } finally {
+      if (version === requestVersion.current) {
+        loadingRef.current = false;
+      }
     }
   }, []);
 
   useEffect(() => {
     void load();
+
+    return () => {
+      requestVersion.current++;
+    };
   }, [load]);
 
-  // Load next page
-  const loadMore = async () => {
-    if (nextCursor === null || loadingMore) return;
+  // Load next page automatically
+  const loadMore = useCallback(async () => {
+    const cursor = cursorRef.current;
+
+    if (
+      cursor === null ||
+      loadingRef.current ||
+      error ||
+      saving
+    ) {
+      return;
+    }
+
+    const version = requestVersion.current;
+
+    loadingRef.current = true;
+    setLoadingMore(true);
 
     try {
-      setLoadingMore(true);
-      setError(null);
+      const page = await feedService.list(20, cursor);
 
-      const page = await feedService.list(20, nextCursor);
+      if (version !== requestVersion.current) return;
 
-      setPosts((current) => [...(current ?? []), ...page.posts]);
+      // Prevent duplicate posts
+      setPosts((current) => {
+        const existing = current ?? [];
 
-      setNextCursor(page.next_cursor);
+        const ids = new Set(
+          existing.map((post) => post.id)
+        );
+
+        const newPosts = page.posts.filter((post) => {
+          if (ids.has(post.id)) return false;
+
+          ids.add(post.id);
+          return true;
+        });
+
+        return [...existing, ...newPosts];
+      });
+
+      // Prevent repeated pagination cursors
+      seenCursors.current.add(cursor);
+
+      const newCursor =
+        page.next_cursor !== null &&
+          seenCursors.current.has(page.next_cursor)
+          ? null
+          : page.next_cursor;
+
+      cursorRef.current = newCursor;
+      setNextCursor(newCursor);
+
     } catch (err) {
-      setError(toApiError(err).message);
+      if (version === requestVersion.current) {
+        setError(toApiError(err).message);
+      }
     } finally {
-      setLoadingMore(false);
+      if (version === requestVersion.current) {
+        loadingRef.current = false;
+        setLoadingMore(false);
+      }
     }
-  };
+  }, [error, saving]);
 
-  // Publish post
-  const publish = async (e: React.FormEvent) => {
+  // Infinite scroll observer
+  useEffect(() => {
+    const target = observerRef.current;
+
+    if (
+      !target ||
+      nextCursor === null ||
+      loadingMore ||
+      error ||
+      saving
+    ) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          void loadMore();
+        }
+      },
+      {
+        root: null,
+        rootMargin: "300px",
+        threshold: 0,
+      }
+    );
+
+    observer.observe(target);
+
+    return () => observer.disconnect();
+
+  }, [nextCursor, loadingMore, loadMore, error, saving]);
+
+  // Publish new post
+  const publish = async (e: FormEvent) => {
     e.preventDefault();
 
+    if (!body.trim() || saving) return;
+
     setSaving(true);
-    setError(null);
+    setPostError(null);
     setDone(false);
 
     try {
-      await postService.create({ body: body.trim() });
+      await postService.create({
+        body: body.trim(),
+      });
 
       setBody("");
       setDone(true);
 
       await load();
+
     } catch (err) {
-      setError(toApiError(err).message);
+      setPostError(toApiError(err).message);
     } finally {
       setSaving(false);
     }
   };
 
-  // Save profile handle
-  const saveHandle = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const h = normalizeHandle(handleInput);
-    if (!h) return;
-
-    try {
-      const list = await postService.listByHandle(h);
-
-      if (list.length && list[0].user_id !== userId) {
-        setError("That handle belongs to someone else.");
-      } else {
-        setError(null);
-        dispatch(setHandle(h));
-      }
-    } catch (err) {
-      setError(toApiError(err).message);
-    }
-  };
-
-  // People search
-  const [peopleQuery, setPeopleQuery] = useState("");
-  const [peopleResults, setPeopleResults] = useState<
-    { id: number; handle: string; followers_count: number }[]
-  >([]);
-
-  useEffect(() => {
-    const clean = peopleQuery.trim().replace(/^@/, "");
-
-    if (!clean) {
-      setPeopleResults([]);
-      return;
-    }
-
-    const controller = new AbortController();
-
-    const timer = setTimeout(async () => {
-      try {
-        const res = await http.get("/users/search", {
-          params: { handle: clean, limit: 10 },
-          signal: controller.signal,
-        });
-
-        setPeopleResults(res.data.data.users);
-      } catch {
-        if (!controller.signal.aborted) setPeopleResults([]);
-      }
-    }, 250);
-
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [peopleQuery]);
-
   return (
-    <div className="app-shell">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+
       <Nav />
 
-      <main className="home-layout">
-        <aside className="left-rail">
-          <ProfileSummary handle={handle ?? undefined} />
+      <main className="mx-auto w-full max-w-5xl px-4 py-6 pb-24 sm:px-6 lg:px-8 md:pb-6">
+        {/* Left Side - Profile Card */}
 
-          <nav className="surface side-navigation" aria-label="Your space">
-            <span className="eyebrow">YOUR SPACE</span>
 
-            <a className="side-link" href="#discover">
-              <span className="side-link-icon">
-                <Compass size={16} />
-              </span>
-              connections
-              <ChevronRight size={15} />
-            </a>
-          </nav>
-        </aside>
 
-        <section className="feed-column" aria-label="Home feed">
-          <div className="feed-heading">
+        {/* Center - Feed */}
+
+        <section
+          className="flex w-full min-w-0 flex-col gap-6"
+          aria-label="Home feed"
+        >
+
+          {/* Feed Heading */}
+
+          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5">
+
             <div>
-              <span className="eyebrow">WEDNESDAY, DECEMBER 10</span>
-              <h1>Your community, in focus.</h1>
-              <p>A place for thoughtful work and good ideas.</p>
+
+              <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+
+                {new Date().toLocaleDateString("en-US", {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
+                })}
+
+              </span>
+
+              <h1 className="mt-2 text-2xl font-bold text-slate-900">
+                Your community, in focus.
+              </h1>
+
+              <p className="mt-1 text-sm text-slate-500">
+                A place for thoughtful work and good ideas.
+              </p>
+
             </div>
 
-            <span className="feed-sparkle">
+            <span className="hidden rounded-full bg-blue-50 p-3 text-blue-600 sm:block">
               <Sparkles size={19} />
             </span>
+
           </div>
 
-          {!handle && (
-            <form className="surface handle-prompt" onSubmit={saveHandle}>
-              <div>
-                <strong>Set up your profile handle</strong>
-                <p>
-                  Your account uses email at sign-in. Choose a handle so your
-                  posts have a profile.
-                </p>
-              </div>
+          {/* Post Error */}
 
-              <div className="handle-controls">
-                <input
-                  aria-label="Profile handle"
-                  value={handleInput}
-                  onChange={(event) => setHandleInput(event.target.value)}
-                  placeholder="yourhandle"
-                />
-
-                <Button type="submit">
-                  <Check size={15} /> Save
-                </Button>
-              </div>
-            </form>
-          )}
-
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
+          {postError && (
+            <p
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600"
+            >
+              {postError}
             </p>
           )}
 
-          <CreatePost
-            body={body}
-            setBody={setBody}
-            onSubmit={publish}
-            saving={saving}
-            done={done}
-          />
+          {/* Create Post */}
 
-          <div className="section-heading" id="your-posts">
-            <div>
-              <span className="eyebrow">YOUR COMMUNITY</span>
-              <h2>Your feed</h2>
-            </div>
+          <div id="composer" className="scroll-mt-24">
+
+            <CreatePost
+              body={body}
+              setBody={setBody}
+              onSubmit={publish}
+              saving={saving}
+              done={done}
+            />
+
           </div>
+
+          {/* Feed Title */}
+
+          <div
+            id="your-posts"
+            className="border-b border-slate-200 pb-3"
+          >
+
+            <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+              Your community
+            </span>
+
+            <h2 className="mt-1 text-xl font-bold text-slate-900">
+              Your feed
+            </h2>
+
+          </div>
+
+          {/* Initial Loading */}
 
           {!posts && !error && <PostLoading />}
 
-          {posts && posts.length === 0 && (
-            <div className="surface feed-empty">
+          {/* Empty Feed */}
+
+          {posts && posts.length === 0 && !error && nextCursor === null && (
+
+            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
+
               <EmptyState title="Your feed is quiet">
-                Follow people to see their posts here. You can also be the first
-                to share something.
+                Follow people to see their posts here.
+                You can also be the first to share something.
               </EmptyState>
+
             </div>
+
           )}
+
+          {/* Display Posts */}
 
           {posts && posts.length > 0 && (
-            <>
-              <div className="post-list" aria-label="Home feed">
-                {posts.map((post) => (
-                  <PostCard key={post.id} post={post} />
-                ))}
-              </div>
 
-              {nextCursor !== null && (
-                <div className="feed-load-more">
-                  <Button
-                    variant="secondary"
-                    onClick={() => void loadMore()}
-                    disabled={loadingMore}
-                  >
-                    {loadingMore ? "Loading..." : "Load more"}
-                  </Button>
-                </div>
+            <div className="flex flex-col gap-4">
+
+              {posts.map((post) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                />
+              ))}
+
+            </div>
+
+          )}
+
+          {/* Infinite Scroll Trigger */}
+
+          {posts && nextCursor !== null && (
+
+            <div
+              ref={observerRef}
+              className="flex min-h-12 items-center justify-center py-6"
+            >
+
+              {loadingMore && (
+
+                <div
+                  role="status"
+                  aria-label="Loading more posts"
+                  className="h-8 w-8 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600"
+                />
+
               )}
-            </>
-          )}
 
-          {error && !posts && (
-            <div className="surface feed-empty">
-              <EmptyState title="We couldn't load your feed">
-                Check your connection and try again.
-              </EmptyState>
-
-              <Button variant="secondary" onClick={() => void load()}>
-                Try again
-              </Button>
             </div>
-          )}
-        </section>
 
-        <aside className="right-rail">
-          <section className="surface discover-panel" id="discover">
-            <div className="panel-heading">
-              <div>
-                <span className="eyebrow">MAKE A CONNECTION</span>
-                <h2>People to know</h2>
+          )}
+
+          {/* End of Feed */}
+
+          {posts &&
+            posts.length > 0 &&
+            nextCursor === null &&
+            !error &&
+            !saving && (
+
+              <div className="py-8 text-center">
+
+                <p className="text-sm font-medium text-slate-500">
+                  You're all caught up!
+                </p>
+
+                <p className="mt-1 text-xs text-slate-400">
+                  No more posts to display.
+                </p>
+
               </div>
 
-              <Compass size={18} />
-            </div>
+            )}
 
-            <input
-              type="text"
-              value={peopleQuery}
-              onChange={(e) => setPeopleQuery(e.target.value)}
-              placeholder="Search people by handle..."
-            />
+          {/* Feed Error */}
 
-            {peopleResults.map((person) => (
-              <Link
-                key={person.id}
-                to={`/u/${encodeURIComponent(person.handle)}`}
-              >
-                @{person.handle} ({person.followers_count} followers)
-              </Link>
-            ))}
+          {error && (
 
-            <UserCard
-              name="Maya Chen"
-              handle="mayachen"
-              role="Product designer"
-            />
+            <div className="space-y-4 rounded-xl border border-red-200 bg-white p-6 text-center">
 
-            <UserCard
-              name="Jordan Ellis"
-              handle="jordanellis"
-              role="Founder, Fieldnotes"
-            />
-
-            <UserCard
-              name="Samira Patel"
-              handle="samirapatel"
-              role="Research lead"
-            />
-
-            <Link className="panel-link" to="/home#discover">
-              Explore the community <ArrowRight size={15} />
-            </Link>
-          </section>
-
-          <section className="community-panel" id="community">
-            <div className="community-icon">
-              <Sparkles size={17} />
-            </div>
-
-            <div>
-              <h2>Good work grows here.</h2>
-              <p>
-                Share what you know. Find people who care about the details.
+              <p role="alert" className="text-sm text-red-600">
+                {error}
               </p>
 
-              <a href="#composer">
-                Write your first post <ArrowRight size={14} />
-              </a>
-            </div>
-          </section>
+              <button
+                type="button"
+                onClick={() => {
+                  if (cursorRef.current !== null) {
+                    setError(null);
+                  } else {
+                    void load();
+                  }
+                }}
+                className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+              >
+                Try again
+              </button>
 
-          <footer className="site-footer">
-            <Link to="/home">About Mirrormate</Link>
-            <span>·</span>
-            <span>Built for better connections</span>
-            <span>© 2026 Mirrormate</span>
-          </footer>
-        </aside>
+            </div>
+
+          )}
+
+        </section>
+
+        {/* Right Side */}
+
+
+
       </main>
 
-      <nav className="mobile-dock" aria-label="Mobile navigation">
-        <Link to="/home">
+      {/* Mobile Navigation */}
+
+      <nav
+        className="fixed inset-x-0 bottom-0 z-50 flex items-center justify-around border-t border-slate-200 bg-white px-4 py-3 md:hidden"
+        aria-label="Mobile navigation"
+      >
+
+        <Link
+          to="/home"
+          className="flex flex-col items-center gap-1 text-xs font-medium text-blue-600"
+        >
           <Compass size={19} />
           <span>Home</span>
         </Link>
 
-        <a href="#composer">
+        <a
+          href="#composer"
+          className="flex flex-col items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600"
+        >
           <Sparkles size={19} />
           <span>Post</span>
         </a>
 
         {handle && (
-          <Link to={`/u/${encodeURIComponent(handle)}`}>
+
+          <Link
+            to={`/u/${encodeURIComponent(handle)}`}
+            className="flex flex-col items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600"
+          >
             <ArrowRight size={19} />
             <span>Profile</span>
           </Link>
+
         )}
+
       </nav>
+
     </div>
   );
 }
