@@ -45,7 +45,6 @@ func (s *EducationStore) Create(ctx context.Context, education *domain.Education
 }
 
 func (s *EducationStore) ListByUserID(ctx context.Context, userID int64) ([]domain.Education, error) {
-
 	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
 	defer cancel()
 
@@ -86,4 +85,51 @@ func (s *EducationStore) ListByUserID(ctx context.Context, userID int64) ([]doma
 		return nil, fmt.Errorf("iterate educations for user %d: %w", userID, err)
 	}
 	return educations, nil
+}
+
+func (s *EducationStore) Update(ctx context.Context, education *domain.Education) error {
+	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
+	defer cancel()
+
+	query := `
+		UPDATE educations
+		SET institution = $1,
+		    degree = $2,
+		    field_of_study = $3,
+		    start_date = $4::date,
+		    end_date = $5::date
+		WHERE id = $6
+		  AND user_id = $7
+	`
+
+	result, err := s.db.ExecContext(
+		ctx,
+		query,
+		education.Institution,
+		education.Degree,
+		education.FieldOfStudy,
+		education.StartDate,
+		education.EndDate,
+		education.ID,
+		education.UserID,
+	)
+	if err != nil {
+		var pqErr *pq.Error
+		if errors.As(err, &pqErr) && pqErr.Code == "23505" {
+			return domain.ErrConflict
+		}
+
+		return fmt.Errorf("update education: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("get affected rows: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+
+	return nil
 }

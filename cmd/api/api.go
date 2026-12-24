@@ -116,9 +116,10 @@ func (app *application) mount() http.Handler {
 		// Posts
 		r.Route("/posts", func(r chi.Router) {
 			r.Use(app.AuthTokenMiddleware)
-
 			r.Get("/", app.listDiscoverPostsHandler)
 			r.Post("/", app.createPostHandler)
+
+			r.Put("/{postID}", app.updatePostHandler)
 		})
 
 		// Skills
@@ -135,6 +136,7 @@ func (app *application) mount() http.Handler {
 
 			r.Get("/", app.listEducationHandler)
 			r.Post("/", app.createEducationHandler)
+			r.Put("/{educationID}", app.updateEducationHandler)
 		})
 
 		// Feed
