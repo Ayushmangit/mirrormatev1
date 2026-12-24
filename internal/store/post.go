@@ -203,3 +203,27 @@ LIMIT $2
 
 	return page, nil
 }
+
+func (s *PostStore) Update(ctx context.Context, post *domain.Post) error {
+	ctx, cancel := context.WithTimeout(ctx, context_timeout_duration)
+	defer cancel()
+	q := `
+		UPDATE posts
+			SET body = $1,
+				updated_at = NOW()
+			WHERE id = $2
+			 AND user_id = $3
+	`
+	result, err := s.db.ExecContext(ctx, q, post.Body, post.ID, post.UserID)
+	if err != nil {
+		return fmt.Errorf("update post: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("Get Rows affected: %w", err)
+	}
+	if affected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}

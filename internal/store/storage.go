@@ -21,6 +21,7 @@ type Storage struct {
 	Post interface {
 		Create(ctx context.Context, post *domain.Post) error
 		List(ctx context.Context, handle string, limit int, cursor *int64) (*domain.PostPage, error)
+		Update(ctx context.Context, post *domain.Post) error
 		ListDiscover(ctx context.Context, limit int, cursor *int64) (*domain.PostPage, error)
 	}
 	Follow interface {
@@ -41,10 +42,12 @@ type Storage struct {
 	}
 	Education interface {
 		Create(ctx context.Context, education *domain.Education) error
+		Update(ctx context.Context, education *domain.Education) error
 		ListByUserID(ctx context.Context, userID int64) ([]domain.Education, error)
 	}
 	Company interface {
 		Create(ctx context.Context, company *domain.Company) error
+		Update(ctx context.Context, company *domain.Company) error
 		GetByID(ctx context.Context, companyID int64) (*domain.Company, error)
 		Search(ctx context.Context, query string, limit int) ([]domain.Company, error)
 	}

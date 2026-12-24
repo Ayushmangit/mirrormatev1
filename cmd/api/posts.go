@@ -6,7 +6,12 @@ import (
 	"strconv"
 
 	domain "github.com/Ayushmangit/mirrormatev1/internal/Domain"
+	"github.com/go-chi/chi/v5"
 )
+
+type UpdatePostRequest struct {
+	Body string `json:"body" validate:"required,max=255"`
+}
 
 func (app *application) createPostHandler(w http.ResponseWriter, r *http.Request) {
 	var payload domain.CreatePostPayload
@@ -132,5 +137,48 @@ func (app *application) listDiscoverPostsHandler(
 	}); err != nil {
 		app.InternalServerError(w, r, err)
 		return
+	}
+}
+
+func (app *application) updatePostHandler(w http.ResponseWriter, r *http.Request) {
+	postID, err := strconv.ParseInt(chi.URLParam(r, "postID"), 10, 64)
+	if err != nil {
+		app.BadRequest(w, r, err)
+		return
+	}
+	user := getUserFromCtx(r)
+	if user == nil {
+		app.UnAuthorized(w, r, domain.ErrUnauthorized)
+		return
+	}
+	var req UpdatePostRequest
+	if err := ReadJson(w, r, &req); err != nil {
+		app.BadRequest(w, r, err)
+		return
+	}
+	if err := Validate.Struct(req); err != nil {
+		app.BadRequest(w, r, err)
+		return
+	}
+
+	post := &domain.Post{
+		ID:     postID,
+		UserID: user.ID,
+		Body:   req.Body,
+	}
+	if err := app.service.Post.Update(r.Context(), post); err != nil {
+		switch {
+		case errors.Is(err, domain.ErrNotFound):
+			app.NotFound(w, r, err)
+		default:
+			app.NotFound(w, r, err)
+		}
+		return
+	}
+
+	if err := app.jsonResponse(w, http.StatusOK, map[string]string{
+		"message": "post updated successfully",
+	}); err != nil {
+		app.InternalServerError(w, r, err)
 	}
 }

@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 
 	domain "github.com/Ayushmangit/mirrormatev1/internal/Domain"
 	"github.com/Ayushmangit/mirrormatev1/internal/store"
@@ -69,4 +71,21 @@ func (s *PostService) ListDiscover(
 	}
 
 	return s.store.Post.ListDiscover(ctx, limit, cursor)
+}
+
+func (s *PostService) Update(ctx context.Context, post *domain.Post) error {
+	if post == nil {
+		return errors.New("post cannot be empty")
+	}
+	if post.ID <= 0 {
+		return errors.New("post id is invalid")
+	}
+	if post.UserID <= 0 {
+		return errors.New("post user id is invalid")
+	}
+	post.Body = strings.TrimSpace(post.Body)
+	if post.Body == "" {
+		return errors.New("update post body is empty")
+	}
+	return s.store.Post.Update(ctx, post)
 }

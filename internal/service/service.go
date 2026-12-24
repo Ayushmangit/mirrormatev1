@@ -20,6 +20,7 @@ type Service struct {
 	Post interface {
 		Create(ctx context.Context, payload domain.CreatePostPayload) error
 		List(ctx context.Context, handle string, limit int, cursor *int64) (*domain.PostPage, error)
+		Update(ctx context.Context, post *domain.Post) error
 		ListDiscover(ctx context.Context, limit int, cursor *int64) (*domain.PostPage, error)
 	}
 	Follow interface {
@@ -40,6 +41,7 @@ type Service struct {
 	Education interface {
 		Create(ctx context.Context, userID int64, payload domain.CreateEducationPayload) (*domain.Education, error)
 		List(ctx context.Context, userID int64) ([]domain.Education, error)
+		Update(ctx context.Context, education *domain.Education) error
 	}
 	Employment interface {
 		Create(ctx context.Context, userID int64, payload domain.CreateEmploymentPayload) (*domain.Employment, error)

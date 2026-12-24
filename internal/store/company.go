@@ -144,3 +144,8 @@ func (s *CompanyStore) Search(ctx context.Context, query string, limit int) ([]d
 
 	return companies, nil
 }
+
+func (s *CompanyStore) Update(ctx context.Context, company *domain.Company) error {
+	// TODO:
+	return nil
+}
